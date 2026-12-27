@@ -480,6 +480,10 @@ export function useRemuxWorkflow() {
         setBdinfoError(text.app.resolveInProgress);
         return;
       }
+      if (error instanceof ApiError && error.code === 'playlist_inspect_timeout') {
+        setBdinfoError(text.app.playlistInspectTimeout);
+        return;
+      }
       setBdinfoError(error instanceof Error ? error.message : text.app.bdinfoParseFailed);
     } finally {
       setParsingBDInfo(false);

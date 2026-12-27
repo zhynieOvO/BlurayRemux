@@ -43,6 +43,7 @@ type guiserverTraceCall struct {
 type guiserverTrace struct {
 	Home            string               `json:"home"`
 	ExpertMode      int32                `json:"expertMode"`
+	MinimumAtOpen   uint32               `json:"minimumAtOpen"`
 	SelectedProfile string               `json:"selectedProfile"`
 	OpenFilePath    string               `json:"openFilePath"`
 	OpenFileFlags   uint32               `json:"openFileFlags"`
@@ -89,6 +90,7 @@ func runJobRunnerGuiserverHelper(args []string) int {
 		Home: os.Getenv("HOME"),
 	}
 	currentProfile := 0
+	var minimumTitleLength uint32
 	outputFileName := "title_t00.mkv"
 	jobPhase := ""
 	idleStep := 0
@@ -149,8 +151,11 @@ func runJobRunnerGuiserverHelper(args []string) int {
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, []uint32{1}, nil)
 
 		case guiserver.CmdCallSetSettingInt:
-			if helperArgAt(inArgs, 0) == guiserver.SettingAppExpertMode {
+			switch helperArgAt(inArgs, 0) {
+			case guiserver.SettingAppExpertMode:
 				trace.ExpertMode = int32(helperArgAt(inArgs, 1))
+			case guiserver.SettingDvdMinimumTitleLength:
+				minimumTitleLength = helperArgAt(inArgs, 1)
 			}
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
 
@@ -163,6 +168,7 @@ func runJobRunnerGuiserverHelper(args []string) int {
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, []uint32{uint32(currentProfile)}, nil)
 
 		case guiserver.CmdCallOpenFile:
+			trace.MinimumAtOpen = minimumTitleLength
 			trace.OpenFileFlags = helperArgAt(inArgs, 0)
 			trace.OpenFilePath = guiserver.DecodeCStr(inData)
 			jobPhase = "open"
@@ -1144,6 +1150,9 @@ func TestJobRunnerExecuteSubprocessGuiserverAndPropEditBDMVSuccess(t *testing.T)
 	}
 	if trace.ExpertMode != 1 || trace.SelectedProfile != "MKV Maker Direct" || !trace.SignalExitSeen {
 		t.Fatalf("unexpected guiserver session trace: %+v", trace)
+	}
+	if trace.MinimumAtOpen != 120 || !strings.Contains(logText, "minimum title length 120s") {
+		t.Fatalf("expected 120s minimum before opening disc, got %d, logs: %s", trace.MinimumAtOpen, logText)
 	}
 	if trace.OpenFilePath != entryPath || trace.OpenFileFlags != 0 {
 		t.Fatalf("expected raw OpenFilePath %q (flags=0), got (%q, %d)", entryPath, trace.OpenFilePath, trace.OpenFileFlags)

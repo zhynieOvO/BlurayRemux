@@ -2199,6 +2199,30 @@ describe('useRemuxWorkflow', () => {
     ).toBe(false);
   });
 
+  it('keeps BDInfo available for retry after a MakeMKV scan timeout', async () => {
+    window.localStorage.setItem(localeStorageKey, 'zh');
+    window.localStorage.setItem(workflowStorageKey, JSON.stringify({
+      step: 'bdinfo',
+      sources: [source],
+      selectedSourceId: source.id,
+      bdinfoText: parsedBDInfo.rawText,
+    }));
+    const fetchMock = installFetchMock({});
+    const { result } = renderHook(() => useRemuxWorkflow());
+    await waitFor(() => expect(result.current.authStatus).toBe('authenticated'));
+    fetchMock.mockResolvedValueOnce(jsonResponse({
+      error: { code: 'playlist_inspect_timeout', message: 'scan timed out' },
+    }, 504));
+
+    await act(async () => {
+      await result.current.handleParseBDInfo();
+    });
+    expect(result.current.bdinfoError).toContain('MakeMKV 读盘超时');
+    expect(result.current.parsingBDInfo).toBe(false);
+    expect(result.current.step).toBe('bdinfo');
+    expect(result.current.bdinfoText).toBe(parsedBDInfo.rawText);
+  });
+
   it('handles 409 task_already_running and resolve_in_progress on BDInfo resolve, job submit, and 429 login limit', async () => {
     window.localStorage.setItem(localeStorageKey, 'en');
     window.localStorage.setItem(

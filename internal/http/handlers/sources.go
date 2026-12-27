@@ -110,7 +110,7 @@ var playlistNamePattern = regexp.MustCompile(`(?i)^\d{5}\.MPLS$`)
 
 const (
 	resolveSourceBodyLimit    = 2 << 20
-	resolveSourceWriteTimeout = 5 * time.Minute
+	resolveSourceWriteTimeout = guiserver.DiscScanTimeout + 10*time.Second
 )
 
 func NewSourcesHandler(inputDir, outputDir string, scanner SourceScanner, inspector PlaylistInspector) *SourcesHandler {
@@ -141,8 +141,10 @@ func (h *SourcesHandler) Resolve(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	// Extend the per-request write deadline because MakeMKV inspection of large ISOs can exceed 60s.
-	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(resolveSourceWriteTimeout))
+	// Use a common start time so request decoding and file lookups can't
+	// consume the margin for stopping MakeMKV and writing a timeout response.
+	start := time.Now()
+	_ = http.NewResponseController(w).SetWriteDeadline(start.Add(resolveSourceWriteTimeout))
 
 	var req resolveSourceRequest
 	if !decodeJSONBodyLimited(w, r, resolveSourceBodyLimit, &req) {
@@ -238,7 +240,9 @@ func (h *SourcesHandler) Resolve(w http.ResponseWriter, r *http.Request) {
 		}
 		playlistRef = playlistPath
 	}
-	inspection, err := h.Inspector.Inspect(r.Context(), sourcePath, playlistRef)
+	scanCtx, cancelScan := context.WithDeadline(r.Context(), start.Add(guiserver.DiscScanTimeout))
+	defer cancelScan()
+	inspection, err := h.Inspector.Inspect(scanCtx, sourcePath, playlistRef)
 	if err != nil {
 		log.Printf(
 			"resolve source=%s playlist=%s playlistRef=%s: playlist inspection failed: %v",
@@ -247,6 +251,10 @@ func (h *SourcesHandler) Resolve(w http.ResponseWriter, r *http.Request) {
 			playlistRef,
 			err,
 		)
+		if errors.Is(err, context.DeadlineExceeded) {
+			apierror.Write(w, http.StatusGatewayTimeout, "playlist_inspect_timeout", "MakeMKV timed out while scanning the disc. Check the server log for read errors.")
+			return
+		}
 		apierror.Write(w, http.StatusInternalServerError, "playlist_inspect_failed", fmt.Sprintf("failed to inspect playlist tracks: %v", err))
 		return
 	}
@@ -640,24 +648,17 @@ func (i MakeMKVPlaylistInspector) Inspect(ctx context.Context, sourcePath, playl
 		Binary:       binary,
 		HomeDir:      homeDir,
 		DateOverride: override,
+		OnLog: func(line string) {
+			log.Printf("resolve playlist=%s makemkv: %s", playlistTarget, line)
+		},
 	})
 	if err != nil {
 		return MakeMKVInspection{}, err
 	}
 	defer client.Close()
 
-	if err := client.UpdateAvailableDrives(ctx, 0); err != nil {
-		return MakeMKVInspection{}, fmt.Errorf("initialize makemkv drives: %w", err)
-	}
-	if err := client.SetSettingInt(ctx, guiserver.SettingAppExpertMode, 1); err != nil {
-		return MakeMKVInspection{}, fmt.Errorf("enable makemkv expert mode: %w", err)
-	}
-	if err := client.SetSettingInt(ctx, guiserver.SettingDvdMinimumTitleLength, 0); err != nil {
-		return MakeMKVInspection{}, fmt.Errorf("set makemkv minimum title length: %w", err)
-	}
-
-	if err := client.OpenFile(ctx, openPath, 0); err != nil {
-		return MakeMKVInspection{}, fmt.Errorf("open makemkv source %q: %w", openPath, err)
+	if err := client.OpenDisc(ctx, openPath); err != nil {
+		return MakeMKVInspection{}, err
 	}
 	if err := selectInspectionProfile(ctx, client); err != nil {
 		return MakeMKVInspection{}, err

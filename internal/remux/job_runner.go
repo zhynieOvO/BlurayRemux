@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -260,11 +261,18 @@ func (r *JobRunner) defaultRunMakeMKVDirect(
 		onOutput(normalizeLogChunk(trimmed))
 	}
 
-	client, err := guiserver.Open(ctx, guiserver.Config{
+	scanCtx, cancelScan := context.WithTimeout(ctx, guiserver.DiscScanTimeout)
+	defer cancelScan()
+	client, err := guiserver.Open(scanCtx, guiserver.Config{
 		Binary:       makemkvconBinaryPath,
 		HomeDir:      homeDir,
 		DateOverride: r.makeMKVDateOverride,
-		OnLog:        emitLogLine,
+		OnLog: func(line string) {
+			if !savingPhase.Load() {
+				log.Printf("remux playlist=%s makemkv: %s", draft.Playlist, line)
+			}
+			emitLogLine(line)
+		},
 		OnProgress: func(current, total int) {
 			if total <= 0 || !savingPhase.Load() {
 				return
@@ -281,23 +289,12 @@ func (r *JobRunner) defaultRunMakeMKVDirect(
 		_ = client.Close()
 	}()
 
-	if err := client.UpdateAvailableDrives(ctx, 0); err != nil {
-		return guiserver.ApplyResult{}, fmt.Errorf("initialize makemkv drives: %w", err)
+	if err := client.OpenDisc(scanCtx, openPath); err != nil {
+		return guiserver.ApplyResult{}, err
 	}
 
-	if err := client.SetSettingInt(ctx, guiserver.SettingAppExpertMode, 1); err != nil {
-		return guiserver.ApplyResult{}, fmt.Errorf("enable makemkv expert mode: %w", err)
-	}
-	if err := client.SetSettingInt(ctx, guiserver.SettingDvdMinimumTitleLength, 0); err != nil {
-		return guiserver.ApplyResult{}, fmt.Errorf("set makemkv minimum title length: %w", err)
-	}
-
-	if err := client.OpenFile(ctx, openPath, 0); err != nil {
-		return guiserver.ApplyResult{}, fmt.Errorf("open source %q: %w", openPath, err)
-	}
-
-	selectDirectProfile(ctx, client, emitLogLine)
-	if err := ctx.Err(); err != nil {
+	selectDirectProfile(scanCtx, client, emitLogLine)
+	if err := scanCtx.Err(); err != nil {
 		return guiserver.ApplyResult{}, err
 	}
 
@@ -305,7 +302,8 @@ func (r *JobRunner) defaultRunMakeMKVDirect(
 	if playlistName == "" {
 		return guiserver.ApplyResult{}, errors.New("playlist name is required")
 	}
-	coll, targetTitle, err := guiserver.HydrateCollectionForPlaylist(ctx, client, playlistName)
+	coll, targetTitle, err := guiserver.HydrateCollectionForPlaylist(scanCtx, client, playlistName)
+	cancelScan()
 	if err != nil {
 		return guiserver.ApplyResult{}, fmt.Errorf("hydrate makemkv title for playlist %q: %w", playlistName, err)
 	}

@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -142,10 +144,13 @@ func runInspectorGuiserverHelper(args []string) int {
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, []uint32{1}, nil)
 
 		case guiserver.CmdCallSetSettingInt:
-			if helperArgAt(inArgs, 0) == guiserver.SettingAppExpertMode {
+			switch helperArgAt(inArgs, 0) {
+			case guiserver.SettingAppExpertMode:
 				rec.ExpertMode = int32(helperArgAt(inArgs, 1))
 				rec.ExpertModeSet = true
 				rec.CallOrder = append(rec.CallOrder, "SetExpertMode")
+			case guiserver.SettingDvdMinimumTitleLength:
+				rec.CallOrder = append(rec.CallOrder, fmt.Sprintf("MinimumTitleLength=%d", helperArgAt(inArgs, 1)))
 			}
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
 
@@ -176,11 +181,27 @@ func runInspectorGuiserverHelper(args []string) int {
 
 		case guiserver.CmdCallOnIdle:
 			if jobPhase == "open" {
+				if scenario == "stalled_disc" {
+					if !helperCallback(guiserver.CmdBackReportUiMessage, []uint32{1, guiserver.UIMsgBoxOK}, guiserver.EncodeCStr("Reading 00621.m2ts"), scratch) {
+						return 5
+					}
+					jobPhase = "stalled"
+					_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
+					continue
+				}
 				if !emitHelperTitleTree(titles, scratch) || !helperCallback(guiserver.CmdBackLeaveJobMode, nil, nil, scratch) {
 					return 5
 				}
 				jobPhase = ""
 			}
+			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
+
+		case guiserver.CmdCallCancelAllJobs:
+			rec.CallOrder = append(rec.CallOrder, "CancelAllJobs")
+			if !helperCallback(guiserver.CmdBackLeaveJobMode, nil, nil, scratch) {
+				return 5
+			}
+			jobPhase = ""
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
 
 		case guiserver.CmdCallGetUiItemState:
@@ -713,7 +734,7 @@ func TestMakeMKVPlaylistInspectorConfiguresHomeDirExpertModeProfilesAndOpenPaths
 		if strings.HasPrefix(strings.ToLower(rec.OpenFilePath), "file:") {
 			t.Fatalf("expected raw path without file: prefix, got %q", rec.OpenFilePath)
 		}
-		wantOrder := []string{"SetExpertMode", "OpenFile", "SetProfile", "SignalExit"}
+		wantOrder := []string{"SetExpertMode", "MinimumTitleLength=120", "OpenFile", "SetProfile", "SignalExit"}
 		if !reflect.DeepEqual(rec.CallOrder, wantOrder) {
 			t.Fatalf("call order = %v, want %v", rec.CallOrder, wantOrder)
 		}
@@ -863,6 +884,40 @@ func TestMakeMKVPlaylistInspectorFiltersCoreAudioForcedSubtitlesAndMapsInspectio
 	}
 	if !reflect.DeepEqual(inspection.Subtitles, wantSubtitles) {
 		t.Fatalf("Subtitles mismatch:\ngot:  %+v\nwant: %+v", inspection.Subtitles, wantSubtitles)
+	}
+}
+
+func TestResolveStalledDiscTimesOutLogsAndReleasesGate(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "Movie.iso"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(envWantInspectorGuiserverHelper, "1")
+	t.Setenv(envInspectorHelperScenario, "stalled_disc")
+	var logs bytes.Buffer
+	defer captureStandardLogger(&logs)()
+	h := NewSourcesHandler(root, "/remux", nil, MakeMKVPlaylistInspector{Binary: os.Args[0]})
+	resolve := func(ctx context.Context) *httptest.ResponseRecorder {
+		body := `{"sourceId":"Movie.iso","rawText":"PLAYLIST REPORT:\nName: 00801.MPLS"}`
+		req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/sources/resolve", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.Resolve(w, req)
+		return w
+	}
+
+	// The helper answers every OnIdle but never finishes opening the disc.
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	defer cancel()
+	assertHandlerJSONError(t, resolve(ctx), http.StatusGatewayTimeout, "playlist_inspect_timeout")
+	for _, text := range []string{"minimum title length 120s", "Reading 00621.m2ts", "context deadline exceeded"} {
+		if !strings.Contains(logs.String(), text) {
+			t.Fatalf("missing %q in scan log: %s", text, logs.String())
+		}
+	}
+	t.Setenv(envInspectorHelperScenario, "")
+	if w := resolve(t.Context()); w.Code != http.StatusOK {
+		t.Fatalf("second resolve after timeout: %d %s", w.Code, w.Body.String())
 	}
 }
 

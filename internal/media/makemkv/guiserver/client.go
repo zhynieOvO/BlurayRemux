@@ -1239,13 +1239,14 @@ func (c *Client) pumpUntilLeaveJobMode(ctx context.Context) error {
 	}
 
 	cancelAndDrain := func() error {
+		// Share one cleanup budget so a slow cancel doesn't also get a full
+		// drain timeout before the session is closed.
 		cancelCtx, cancelTimeout := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancelTimeout()
 		_ = c.CancelAllJobs(cancelCtx)
-		cancelTimeout()
 
-		drainDeadline := time.Now().Add(5 * time.Second)
-		for !c.hasLeftJobMode() && time.Now().Before(drainDeadline) {
-			drainCtx, drainCancel := context.WithTimeout(context.Background(), 2*time.Second)
+		for !c.hasLeftJobMode() && cancelCtx.Err() == nil {
+			drainCtx, drainCancel := context.WithTimeout(cancelCtx, 2*time.Second)
 			_, _, drainErr := c.ExecCmd(drainCtx, CmdCallOnIdle, nil, nil)
 			drainCancel()
 			if drainErr != nil || c.hasLeftJobMode() {
@@ -1264,7 +1265,13 @@ func (c *Client) pumpUntilLeaveJobMode(ctx context.Context) error {
 			return cancelAndDrain()
 		}
 
-		idleCtx, cancel := context.WithTimeout(context.Background(), SemTimeout)
+		// Finish an in-flight reply before sending CancelAllJobs on user stop,
+		// but don't let a stalled poll extend the disc scan deadline.
+		idleTimeout := SemTimeout
+		if deadline, ok := ctx.Deadline(); ok {
+			idleTimeout = min(idleTimeout, time.Until(deadline))
+		}
+		idleCtx, cancel := context.WithTimeout(context.Background(), idleTimeout)
 		_, _, err := c.ExecCmd(idleCtx, CmdCallOnIdle, nil, nil)
 		cancel()
 		if err != nil {

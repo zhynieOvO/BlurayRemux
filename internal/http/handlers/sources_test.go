@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/guowanghushifu/mkv-maker/internal/http/apierror"
 	"github.com/guowanghushifu/mkv-maker/internal/media"
@@ -29,12 +30,16 @@ func (s stubSourceScanner) Scan(root string) ([]media.SourceEntry, error) {
 }
 
 type stubPlaylistInspector struct {
-	result MakeMKVInspection
-	err    error
-	path   *string
+	result   MakeMKVInspection
+	err      error
+	path     *string
+	deadline *time.Time
 }
 
 func (s stubPlaylistInspector) Inspect(ctx context.Context, sourcePath, playlistPath string) (MakeMKVInspection, error) {
+	if s.deadline != nil {
+		*s.deadline, _ = ctx.Deadline()
+	}
 	if s.path != nil {
 		*s.path = playlistPath
 	}
@@ -128,6 +133,16 @@ func TestSourcesHandlerListReturnsEmptyJSONArrayWhenNoSourcesFound(t *testing.T)
 	}
 }
 
+type resolveDeadlineRecorder struct {
+	*httptest.ResponseRecorder
+	writeDeadline time.Time
+}
+
+func (w *resolveDeadlineRecorder) SetWriteDeadline(deadline time.Time) error {
+	w.writeDeadline = deadline
+	return nil
+}
+
 func TestSourcesHandlerResolveInspectsISOPathDirectly(t *testing.T) {
 	inputRoot := t.TempDir()
 	isoPath := filepath.Join(inputRoot, "Nightcrawler.iso")
@@ -135,12 +150,13 @@ func TestSourcesHandlerResolveInspectsISOPathDirectly(t *testing.T) {
 		t.Fatal(err)
 	}
 	var inspectedPlaylistRef string
+	var scanDeadline time.Time
 
 	h := NewSourcesHandler(inputRoot, "/remux", stubSourceScanner{items: []media.SourceEntry{{
 		ID: "movies/Nightcrawler.iso", Name: "Nightcrawler", Path: isoPath, Type: media.SourceISO,
 	}}}, stubPlaylistInspector{
-		result: MakeMKVInspection{},
-		path:   &inspectedPlaylistRef,
+		path:     &inspectedPlaylistRef,
+		deadline: &scanDeadline,
 	})
 	reqBody := `{
 		"sourceId":"movies/Nightcrawler.iso",
@@ -148,8 +164,15 @@ func TestSourcesHandlerResolveInspectsISOPathDirectly(t *testing.T) {
 	}`
 	req := httptest.NewRequest(http.MethodPost, "/api/sources/resolve", strings.NewReader(reqBody))
 	req.Header.Set("Content-Type", "application/json")
-	w := httptest.NewRecorder()
+	w := &resolveDeadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	start := time.Now()
 	h.Resolve(w, req)
+	if w.writeDeadline.Before(start.Add(5*time.Minute)) || w.writeDeadline.After(time.Now().Add(5*time.Minute)) {
+		t.Fatalf("expected 5 minute write deadline, got %v", w.writeDeadline)
+	}
+	if margin := w.writeDeadline.Sub(scanDeadline); margin != 10*time.Second {
+		t.Fatalf("expected 10s between scan and write deadlines, got %v", margin)
+	}
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d: %s", http.StatusOK, w.Code, w.Body.String())
 	}
