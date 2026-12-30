@@ -56,6 +56,9 @@ type MessageSet = {
     filterRemuxed: string;
     resetFilters: string;
     sortAriaLabel: string;
+    viewAriaLabel: string;
+    viewGrid: string;
+    viewCompact: string;
     sortByModified: string;
     sortByName: string;
     sortBySize: string;
@@ -238,6 +241,9 @@ export const messages: Record<Locale, MessageSet> = {
       filterRemuxed: '已压制',
       resetFilters: '显示全部',
       sortAriaLabel: '排序方式',
+      viewAriaLabel: '视图模式',
+      viewGrid: '卡片视图',
+      viewCompact: '紧凑视图',
       sortByModified: '修改时间',
       sortByName: '名称',
       sortBySize: '大小',
@@ -420,6 +426,9 @@ export const messages: Record<Locale, MessageSet> = {
       filterRemuxed: 'Remuxed',
       resetFilters: 'Show All',
       sortAriaLabel: 'Sort order',
+      viewAriaLabel: 'View mode',
+      viewGrid: 'Card view',
+      viewCompact: 'Compact view',
       sortByModified: 'Modified',
       sortByName: 'Name',
       sortBySize: 'Size',

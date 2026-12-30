@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ScanPage, sourceFilterStorageKey, sourceSortStorageKey } from '../features/sources/ScanPage';
+import {
+  ScanPage,
+  sourceFilterStorageKey,
+  sourceSortStorageKey,
+  sourceViewStorageKey,
+} from '../features/sources/ScanPage';
 
 const longPathSource = {
   id: 'disc-1',
@@ -360,5 +365,69 @@ describe('ScanPage', () => {
     );
     expect(screen.getAllByRole('radio')).toHaveLength(2);
     expect(screen.queryByText(longPathSource.name)).not.toBeInTheDocument();
+  });
+
+  it('switches between card grid and compact list views with persistence, selection, and delete', () => {
+    const onSelectSource = vi.fn();
+    const onNext = vi.fn();
+    const onDeleteSource = vi.fn();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    const { unmount } = render(
+      <ScanPage
+        locale="en"
+        loading={false}
+        error={null}
+        sources={[longPathSource, secondSource]}
+        selectedSourceId={longPathSource.id}
+        remuxedSourceIds={[longPathSource.id]}
+        onScan={vi.fn()}
+        onSelectSource={onSelectSource}
+        onDeleteSource={onDeleteSource}
+        onNext={onNext}
+      />
+    );
+
+    const viewGroup = screen.getByRole('group', { name: /view mode/i });
+    const gridBtn = within(viewGroup).getByRole('button', { name: /card view/i });
+    const compactBtn = within(viewGroup).getByRole('button', { name: /compact view/i });
+    expect(gridBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(document.querySelector('[data-view="grid"]')).not.toBeNull();
+
+    // Switch to compact list view
+    fireEvent.click(compactBtn);
+    expect(compactBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem(sourceViewStorageKey)).toBe('compact');
+    expect(document.querySelector('[data-view="compact"]')).not.toBeNull();
+    expect(screen.queryByText(longPathSource.path)).not.toBeInTheDocument();
+    expect(screen.getByText(longPathSource.name)).toBeInTheDocument();
+
+    // Double-clicking compact row advances to next step
+    const secondLabel = screen.getByText(secondSource.name).closest('label');
+    expect(secondLabel).not.toBeNull();
+    fireEvent.doubleClick(secondLabel!);
+    expect(onSelectSource).toHaveBeenCalledWith(secondSource.id);
+    expect(onNext).toHaveBeenCalledTimes(1);
+
+    // Delete works in compact view
+    fireEvent.click(screen.getByRole('button', { name: /delete source/i }));
+    expect(onDeleteSource).toHaveBeenCalledWith(longPathSource.id);
+
+    // Persists compact view across remount
+    unmount();
+    render(
+      <ScanPage
+        locale="en"
+        loading={false}
+        error={null}
+        sources={[longPathSource, secondSource]}
+        selectedSourceId={null}
+        onScan={vi.fn()}
+        onSelectSource={vi.fn()}
+        onNext={vi.fn()}
+      />
+    );
+    expect(document.querySelector('[data-view="compact"]')).not.toBeNull();
+    confirm.mockRestore();
   });
 });

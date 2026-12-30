@@ -9,6 +9,8 @@ import {
   Disc3,
   Folder,
   HardDrive,
+  LayoutGrid,
+  List,
   RefreshCw,
   Search,
   Trash2,
@@ -37,9 +39,11 @@ type ScanPageProps = {
 export type SortKey = 'modified' | 'name' | 'size';
 export type SortOrder = 'asc' | 'desc';
 export type RemuxFilter = 'all' | 'unremuxed' | 'remuxed';
+export type SourceViewMode = 'grid' | 'compact';
 
 export const sourceSortStorageKey = 'mkv-maker-source-sort';
 export const sourceFilterStorageKey = 'mkv-maker-source-filter';
+export const sourceViewStorageKey = 'mkv-maker-source-view';
 
 const defaultSortOrderByKey: Record<SortKey, SortOrder> = {
   modified: 'desc',
@@ -109,6 +113,29 @@ function saveStoredRemuxFilter(filter: RemuxFilter): void {
   }
 }
 
+function loadStoredViewMode(): SourceViewMode {
+  if (typeof window === 'undefined') {
+    return 'grid';
+  }
+  try {
+    const raw = window.localStorage.getItem(sourceViewStorageKey);
+    return raw === 'compact' ? 'compact' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
+function saveStoredViewMode(mode: SourceViewMode): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(sourceViewStorageKey, mode);
+  } catch {
+    // Ignore storage quota or privacy-mode restrictions.
+  }
+}
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`;
@@ -148,6 +175,7 @@ export function ScanPage({
   const text = getMessages(locale);
   const [searchQuery, setSearchQuery] = useState('');
   const [remuxFilter, setRemuxFilter] = useState<RemuxFilter>(() => loadStoredRemuxFilter());
+  const [viewMode, setViewMode] = useState<SourceViewMode>(() => loadStoredViewMode());
   const [sortState, setSortState] = useState(() => loadStoredSort());
   const { sortBy, sortOrder } = sortState;
 
@@ -158,6 +186,10 @@ export function ScanPage({
   useEffect(() => {
     saveStoredRemuxFilter(remuxFilter);
   }, [remuxFilter]);
+
+  useEffect(() => {
+    saveStoredViewMode(viewMode);
+  }, [viewMode]);
 
   const remuxedSet = useMemo(() => new Set(remuxedSourceIds), [remuxedSourceIds]);
   const remuxedCount = useMemo(
@@ -414,6 +446,29 @@ export function ScanPage({
                 )}
                 <span>{activeOrderLabel}</span>
               </Button>
+
+              <div className="mac-segmented shrink-0" role="group" aria-label={text.scan.viewAriaLabel}>
+                <button
+                  type="button"
+                  className="mac-segmented__btn px-2"
+                  aria-pressed={viewMode === 'grid'}
+                  aria-label={text.scan.viewGrid}
+                  title={text.scan.viewGrid}
+                  onClick={() => setViewMode('grid')}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="mac-segmented__btn px-2"
+                  aria-pressed={viewMode === 'compact'}
+                  aria-label={text.scan.viewCompact}
+                  title={text.scan.viewCompact}
+                  onClick={() => setViewMode('compact')}
+                >
+                  <List className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -433,8 +488,114 @@ export function ScanPage({
                 </Button>
               ) : null}
             </div>
+          ) : viewMode === 'compact' ? (
+            <div
+              data-view="compact"
+              className="mac-card overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07]"
+            >
+              {visibleSources.map((source) => {
+                const isSelected = source.id === selectedSourceId;
+                const isRemuxed = remuxedSet.has(source.id);
+                return (
+                  <div
+                    key={source.id}
+                    data-selected={isSelected || undefined}
+                    className={cn(
+                      'flex items-center gap-2.5 px-3.5 py-2.5 transition-colors',
+                      isSelected
+                        ? 'bg-[#0071e3]/[0.075] dark:bg-[#0a84ff]/[0.15] shadow-[inset_3px_0_0_#0071e3] dark:shadow-[inset_3px_0_0_#0a84ff]'
+                        : 'hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
+                    )}
+                  >
+                    <label
+                      className="group flex flex-1 min-w-0 items-center gap-2.5 cursor-pointer"
+                      onDoubleClick={() => {
+                        if (!loading) {
+                          onSelectSource(source.id);
+                          onNext();
+                        }
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name="source"
+                        className="sr-only"
+                        checked={isSelected}
+                        onChange={() => onSelectSource(source.id)}
+                        aria-label={text.scan.selectSource(source.name)}
+                      />
+
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'h-4 w-4 rounded-full border flex items-center justify-center transition-colors shrink-0',
+                          isSelected
+                            ? 'border-[#0071e3] bg-[#0071e3] dark:border-[#0a84ff] dark:bg-[#0a84ff] text-white'
+                            : 'border-black/20 dark:border-white/25 bg-white dark:bg-[#1c1c1e] group-hover:border-black/35 dark:group-hover:border-white/40'
+                        )}
+                      >
+                        {isSelected ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : null}
+                      </span>
+
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-semibold ring-1 ring-inset shrink-0',
+                          source.type === 'iso'
+                            ? 'bg-[#5856d6]/10 text-[#4845c7] ring-[#5856d6]/20 dark:bg-[#5e5ce6]/18 dark:text-[#a2a0ff] dark:ring-[#5e5ce6]/30'
+                            : 'bg-[#0071e3]/10 text-[#0066cc] ring-[#0071e3]/20 dark:bg-[#0a84ff]/18 dark:text-[#5ac8fa] dark:ring-[#0a84ff]/30'
+                        )}
+                      >
+                        {typeLabel(source.type)}
+                      </span>
+
+                      <span
+                        className="flex-1 min-w-0 text-[13px] font-medium text-[#1d1d1f] dark:text-[#f5f5f7] leading-snug break-all"
+                        title={`${source.name}\n${source.path}`}
+                      >
+                        {source.name}
+                      </span>
+
+                      <span className="shrink-0 flex items-center gap-2.5">
+                        {isRemuxed ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#1a7f37]/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#1a7f37] ring-1 ring-inset ring-[#1a7f37]/20 dark:bg-[#30d158]/16 dark:text-[#30d158] dark:ring-[#30d158]/30">
+                            <Check className="h-2.5 w-2.5" strokeWidth={2.5} aria-hidden="true" />
+                            {text.scan.remuxedBadge}
+                          </span>
+                        ) : null}
+                        <span className="text-xs font-medium text-[#515154] dark:text-[#aeaeb2] tabular-nums w-[4.4rem] text-right">
+                          {formatBytes(source.size)}
+                        </span>
+                        <span className="hidden md:inline text-[11.5px] text-[#6e6e73] dark:text-[#98989d] tabular-nums whitespace-nowrap">
+                          {formatModifiedDate(source.modifiedAt, locale)}
+                        </span>
+                      </span>
+                    </label>
+
+                    {isRemuxed && onDeleteSource ? (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        disabled={loading || deletingSourceId !== null}
+                        aria-label={`${text.scan.deleteSource}: ${source.name}`}
+                        className="h-7 px-2 text-xs shrink-0"
+                        onClick={() => {
+                          if (window.confirm(text.scan.deleteConfirm(source.name))) {
+                            onDeleteSource(source.id);
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        <span className="hidden sm:inline">
+                          {deletingSourceId === source.id ? text.scan.deletingSource : text.scan.deleteSource}
+                        </span>
+                      </Button>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div data-view="grid" className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {visibleSources.map((source) => {
                 const isSelected = source.id === selectedSourceId;
                 const isRemuxed = remuxedSet.has(source.id);
