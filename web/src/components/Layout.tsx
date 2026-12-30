@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react';
 import type { PropsWithChildren } from 'react';
 import { Check, Disc, FileVideo, Languages, ListVideo, RotateCcw } from 'lucide-react';
 import { Brand } from './Brand';
 import { Button } from './Button';
 import { ThemeToggle } from './ThemeToggle';
 import { getMessages, type Locale } from '../i18n';
+import { useSlidingIndicator } from '../lib/useSlidingIndicator';
 import type { Theme } from '../theme';
 
 export type WorkflowStep = 'scan' | 'bdinfo' | 'editor' | 'review';
@@ -48,6 +50,24 @@ export function Layout({
   const text = getMessages(locale);
   const buildTime = import.meta.env.VITE_BUILD_TIME || text.layout.buildTimeFallback;
   const activeIndex = steps.indexOf(currentStep);
+  const navListRef = useRef<HTMLOListElement | null>(null);
+  const prevIndexRef = useRef<number | null>(null);
+  const directionRef = useRef<'initial' | 'forward' | 'backward'>('initial');
+
+  if (prevIndexRef.current !== null && prevIndexRef.current !== activeIndex) {
+    directionRef.current = activeIndex > prevIndexRef.current ? 'forward' : 'backward';
+  }
+  const stageDirection = directionRef.current;
+
+  useEffect(() => {
+    prevIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
+  const navIndicator = useSlidingIndicator(navListRef, '[aria-current="step"]', [
+    currentStep,
+    locale,
+  ]);
+
   const contextFields = [
     { key: 'source', value: context.source, icon: Disc, label: text.layout.contextLabels.source },
     { key: 'playlist', value: context.playlist, icon: ListVideo, label: text.layout.contextLabels.playlist },
@@ -71,7 +91,19 @@ export function Layout({
           <div className="mac-nav__caption" aria-hidden="true">
             {text.workbench.workflow}
           </div>
-          <ol className="mac-nav__list">
+          <ol
+            ref={navListRef}
+            className="mac-nav__list"
+            data-sliding={navIndicator.visible ? 'true' : undefined}
+          >
+            {navIndicator.visible ? (
+              <span
+                aria-hidden="true"
+                className="mac-nav__slider"
+                data-animated={navIndicator.animated ? 'true' : undefined}
+                style={navIndicator.style}
+              />
+            ) : null}
             {steps.map((step, index) => {
               const isActive = step === currentStep;
               const isUnlocked = unlockedSteps ? Boolean(unlockedSteps[step]) : index <= activeIndex;
@@ -106,7 +138,7 @@ export function Layout({
           <div className="mac-sidebar__engine-row">
             <span className="mac-sidebar__engine-dot" aria-hidden="true" />
             <span>MakeMKV</span>
-            <span className="font-normal text-[#6e6e73] dark:text-[#98989d]">· {text.workbench.directCopy}</span>
+            <span className="font-normal text-[#666c7a] dark:text-[#96a0b4]">· {text.workbench.directCopy}</span>
           </div>
           <span className="mac-sidebar__engine-sub">{text.workbench.engineSub}</span>
           <div className="mac-sidebar__build">
@@ -160,7 +192,9 @@ export function Layout({
             {showTask ? <span className="mac-context__status">{context.task}</span> : null}
           </section>
         ) : null}
-        {children}
+        <div key={currentStep} className="mac-stage" data-direction={stageDirection}>
+          {children}
+        </div>
       </main>
     </div>
   );

@@ -421,7 +421,7 @@ export function TrackEditorPage({
       {warnings.length > 0 ? (
         <section
           role="status"
-          className="rounded-2xl border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.07] dark:bg-[#ff9f0a]/[0.12] px-4 py-3 text-xs text-[#8f3f00] dark:text-[#ffd080] space-y-1.5"
+          className="mac-reveal rounded-2xl border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.07] dark:bg-[#ff9f0a]/[0.12] px-4 py-3 text-xs text-[#8f3f00] dark:text-[#ffd080] space-y-1.5"
         >
           <div className="flex items-center gap-1.5 font-semibold">
             <AlertTriangle className="h-4 w-4 text-[#b25000] dark:text-[#ff9f0a] shrink-0" aria-hidden="true" />
@@ -532,7 +532,7 @@ export function TrackEditorPage({
                     </p>
                   ) : null}
                   {filenameError ? (
-                    <p className="text-xs text-[#d70015] dark:text-[#ff6961]" role="alert">
+                    <p className="mac-reveal text-xs text-[#d70015] dark:text-[#ff6961]" role="alert">
                       {text.editor.filenameErrors[filenameError]}
                     </p>
                   ) : null}

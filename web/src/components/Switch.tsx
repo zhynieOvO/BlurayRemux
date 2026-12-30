@@ -36,7 +36,7 @@ export function Switch({
       <span
         aria-hidden="true"
         className={cn(
-          'pointer-events-none block h-[18px] w-[20px] rounded-full bg-gradient-to-b from-white via-white/95 to-[#edf2fb] shadow-[0_2px_5px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,1)] transition-[transform,width] duration-200',
+          'pointer-events-none block h-[18px] w-[20px] rounded-full bg-gradient-to-b from-white via-white/95 to-[#edf2fb] shadow-[0_2px_5px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,1)] transition-[transform,width] duration-250 ease-[cubic-bezier(0.34,1.36,0.64,1)]',
           'group-active:w-[23px]',
           checked ? 'translate-x-[16px] group-active:translate-x-[13px]' : 'translate-x-0'
         )}

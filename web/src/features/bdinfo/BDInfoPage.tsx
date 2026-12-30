@@ -235,7 +235,7 @@ export function BDInfoPage({
         {clipboardNotice ? (
           <div
             role="status"
-            className="flex items-start gap-2 rounded-xl border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.06] dark:bg-[#ff9f0a]/[0.12] px-3.5 py-2.5 text-xs text-[#8f3f00] dark:text-[#ffd080]"
+            className="mac-reveal flex items-start gap-2 rounded-2xl border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.06] dark:bg-[#ff9f0a]/[0.12] px-3.5 py-2.5 text-xs text-[#8f3f00] dark:text-[#ffd080]"
           >
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#b25000] dark:text-[#ff9f0a]" aria-hidden="true" />
             <span className="break-words">{clipboardNotice}</span>
@@ -265,7 +265,7 @@ export function BDInfoPage({
         {loading ? (
           <div
             role="status"
-            className="flex items-center gap-2.5 rounded-xl border border-[#0071e3]/20 dark:border-[#0a84ff]/30 bg-[#0071e3]/[0.06] dark:bg-[#0a84ff]/[0.14] px-3.5 py-2.5 text-xs text-[#0055ad] dark:text-[#70c0ff]"
+            className="mac-reveal flex items-center gap-2.5 rounded-2xl border border-[#0071e3]/20 dark:border-[#0a84ff]/30 bg-[#0071e3]/[0.06] dark:bg-[#0a84ff]/[0.14] px-3.5 py-2.5 text-xs text-[#0055ad] dark:text-[#70c0ff]"
           >
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#0071e3] dark:text-[#0a84ff]" aria-hidden="true" />
             <span>{text.bdinfo.resolvingHint}</span>
@@ -275,7 +275,7 @@ export function BDInfoPage({
         {error ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
+            className="mac-reveal flex items-start gap-2.5 rounded-2xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
           >
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span className="break-words">{error}</span>
@@ -299,7 +299,7 @@ export function BDInfoPage({
       <details className="mac-card group overflow-hidden">
         <summary className="flex items-center gap-2 px-4 py-3 text-xs font-medium text-[#515154] hover:text-[#1d1d1f] dark:text-[#aeaeb2] dark:hover:text-[#f5f5f7] cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
           <ChevronRight
-            className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-90"
+            className="h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] group-open:rotate-90"
             aria-hidden="true"
           />
           <span>{text.bdinfo.sampleTitle}</span>

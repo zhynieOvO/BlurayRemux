@@ -178,6 +178,7 @@
   background-image: var(--bg-canvas-gradient);
   background-attachment: fixed;
   color: var(--ink-primary);
+  transition: background-color 280ms ease, color 220ms ease;
 }
 
 .mac-shell__skip {
@@ -219,6 +220,7 @@
   -webkit-backdrop-filter: blur(42px) saturate(1.9);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-glass-panel);
+  transition: background 280ms ease, border-color 240ms ease, box-shadow 280ms ease;
   z-index: 20;
 }
 
@@ -266,11 +268,39 @@
 }
 
 .mac-nav__list {
+  position: relative;
   display: grid;
   gap: 0.28rem;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.mac-nav__slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: var(--glass-bg-segmented-active);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-segmented);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width, height;
+}
+
+.mac-nav__slider[data-animated="true"] {
+  transition:
+    transform 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    background 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.mac-nav__list > li {
+  position: relative;
+  z-index: 1;
 }
 
 .mac-nav__item {
@@ -317,6 +347,12 @@
   color: var(--accent-ink);
   font-weight: 600;
   box-shadow: var(--shadow-segmented);
+}
+
+.mac-nav__list[data-sliding="true"] .mac-nav__item[aria-current="step"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .mac-nav__item:disabled {
@@ -446,6 +482,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  transition: background 280ms ease, border-color 240ms ease, box-shadow 280ms ease;
 }
 
 .mac-toolbar__lead {
@@ -496,6 +533,8 @@
   -webkit-backdrop-filter: blur(24px) saturate(1.55);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-card);
+  animation: mac-reveal-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background 260ms ease, border-color 220ms ease, box-shadow 260ms ease;
 }
 
 .mac-context__fields {
@@ -600,6 +639,27 @@
   -webkit-backdrop-filter: blur(24px) saturate(1.55);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-card);
+  transition: background 260ms ease, border-color 200ms ease, box-shadow 240ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mac-card--interactive:hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 14px 32px rgba(15, 38, 82, 0.1),
+    0 3px 8px rgba(15, 38, 82, 0.05),
+    0 0 0 0.5px rgba(15, 35, 70, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.dark .mac-card--interactive:hover {
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.44),
+    0 4px 10px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.mac-card--interactive:active {
+  transform: scale(0.994);
 }
 
 .mac-pill {
@@ -622,8 +682,16 @@
     background 180ms ease,
     border-color 180ms ease,
     color 160ms ease,
-    box-shadow 180ms ease,
-    transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.mac-btn:hover:not(:disabled) {
+  transform: translateY(-0.5px);
+}
+
+.mac-btn:active:not(:disabled) {
+  transform: scale(0.965);
 }
 
 .mac-btn--primary {
@@ -680,6 +748,7 @@
 
 /* Apple Liquid Glass Pill Segmented Control */
 .mac-segmented {
+  position: relative;
   display: inline-flex;
   align-items: center;
   height: 2.3rem;
@@ -695,6 +764,27 @@
   gap: 0.15rem;
 }
 
+.mac-segmented__slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: var(--glass-bg-segmented-active);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-segmented);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width, height;
+}
+
+.mac-segmented__slider[data-animated="true"] {
+  transition:
+    transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    background 200ms ease,
+    box-shadow 200ms ease;
+}
+
 .dark .mac-segmented {
   box-shadow:
     0 4px 14px rgba(0, 0, 0, 0.3),
@@ -702,6 +792,8 @@
 }
 
 .mac-segmented__btn {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -716,7 +808,11 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 180ms ease, color 160ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  transition: background 180ms ease, color 160ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 140ms ease;
+}
+
+.mac-segmented__btn:active {
+  transform: scale(0.97);
 }
 
 .mac-segmented__btn:hover:not([aria-pressed="true"]) {
@@ -734,6 +830,12 @@
   color: var(--ink-primary);
   font-weight: 600;
   box-shadow: var(--shadow-segmented);
+}
+
+.mac-segmented[data-sliding="true"] .mac-segmented__btn[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .mac-segmented__count {
@@ -813,6 +915,109 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   color: var(--accent-ink);
   margin-bottom: 0.15rem;
+}
+
+/* Apple Liquid Glass Motion & Directional Step Transitions */
+@keyframes mac-stage-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mac-stage-backward {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mac-stage-initial {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mac-reveal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mac-view-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mac-icon-pop {
+  from {
+    opacity: 0;
+    transform: rotate(-36deg) scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.mac-stage {
+  will-change: transform, opacity;
+}
+
+.mac-stage[data-direction="forward"] {
+  animation: mac-stage-forward 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mac-stage[data-direction="backward"] {
+  animation: mac-stage-backward 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mac-stage[data-direction="initial"] {
+  animation: mac-stage-initial 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mac-reveal {
+  animation: mac-reveal-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mac-view-enter {
+  animation: mac-view-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mac-icon-pop {
+  animation: mac-icon-pop 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.mac-sort-arrow {
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.mac-sort-arrow[data-order="desc"] {
+  transform: rotate(180deg);
 }
 
 /* Running Progress Shimmer */

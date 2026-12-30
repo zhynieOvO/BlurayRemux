@@ -28,9 +28,9 @@ export function ThemeToggle({ theme, locale, onToggle, className }: ThemeToggleP
       className={cn('px-2 sm:px-2.5', className)}
     >
       {isDark ? (
-        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+        <Sun key="sun" className="h-3.5 w-3.5 mac-icon-pop" aria-hidden="true" />
       ) : (
-        <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+        <Moon key="moon" className="h-3.5 w-3.5 mac-icon-pop" aria-hidden="true" />
       )}
       <span className="hidden sm:inline" aria-hidden="true">
         {shortLabel}

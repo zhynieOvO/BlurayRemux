@@ -188,7 +188,7 @@ export function ReviewPage({
       {overwriteConflictPath ? (
         <section
           role="alert"
-          className="rounded-2xl border border-[#d70015]/25 dark:border-[#ff453a]/35 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="mac-reveal rounded-2xl border border-[#d70015]/25 dark:border-[#ff453a]/35 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="space-y-1 min-w-0">
             <strong className="block text-[13.5px] font-semibold text-[#9c000f] dark:text-[#ff8a80]">
@@ -277,7 +277,7 @@ export function ReviewPage({
       {submitError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
+          className="mac-reveal flex items-start gap-2.5 rounded-2xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
         >
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="break-words">{submitError}</span>
@@ -285,7 +285,7 @@ export function ReviewPage({
       ) : null}
 
       {currentJob ? (
-        <section className="mac-card p-4 sm:p-5 space-y-4">
+        <section className="mac-card mac-reveal p-4 sm:p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6e6e73] dark:text-[#98989d]">
@@ -322,7 +322,7 @@ export function ReviewPage({
             >
               <div
                 className={cn(
-                  'h-full rounded-full transition-[width] duration-300',
+                  'h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
                   currentJob.status === 'succeeded' && 'bg-[#1a7f37] dark:bg-[#30d158]',
                   currentJob.status === 'failed' && 'bg-[#d70015] dark:bg-[#ff453a]',
                   currentJob.status === 'running' && 'bg-[#0071e3] dark:bg-[#0a84ff] mac-progress-bar__sheen'
