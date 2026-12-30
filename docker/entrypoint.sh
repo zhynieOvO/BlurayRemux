@@ -49,19 +49,13 @@ if [ -n "$PAID_KEY" ]; then
     if ! /opt/makemkv/bin/makemkv-update-beta-key "$CONFIG_FILE"; then
         echo "WARNING: failed to apply MakeMKV paid key at startup" >&2
     fi
-    echo "MAKEMKV_PAID_KEY is set; skipping periodic MakeMKV beta key refresh."
+    echo "MAKEMKV_PAID_KEY is set; skipping MakeMKV beta key cron."
 else
     echo "Refreshing MakeMKV beta key..."
     if ! /opt/makemkv/bin/makemkv-update-beta-key "$CONFIG_FILE"; then
         echo "WARNING: failed to refresh MakeMKV beta key at startup" >&2
     fi
-    # Refresh the beta key once a day in the background (replaces cron).
-    (
-        while true; do
-            sleep 86400
-            /opt/makemkv/bin/makemkv-update-beta-key "$CONFIG_FILE" >> "$CRON_LOG" 2>&1 || true
-        done
-    ) &
+    cron
 fi
 
 exec /app/server

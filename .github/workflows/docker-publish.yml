@@ -24,7 +24,7 @@ env:
 
 jobs:
   push_to_registry:
-    name: Build and push to GHCR (Docker Hub optional)
+    name: Push Docker image to Docker Hub and GHCR
     runs-on: ubuntu-latest
     steps:
       - name: 🚚 Check out the repo
@@ -36,35 +36,11 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Prepare image targets
-        id: image_targets
-        shell: bash
-        env:
-          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || vars.DOCKER }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN || secrets.DOCKER }}
-          OWNER: ${{ github.repository_owner }}
-          IMAGE_NAME: ${{ env.IMAGE_NAME }}
-        run: |
-          if [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
-            echo "dockerhub_enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "dockerhub_enabled=" >> "$GITHUB_OUTPUT"
-          fi
-          {
-            echo "images<<EOF"
-            echo "ghcr.io/${OWNER,,}/${IMAGE_NAME}"
-            if [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
-              echo "${DOCKERHUB_USERNAME}/${IMAGE_NAME}"
-            fi
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
       - name: 🔑 Log in to Docker Hub
-        if: ${{ steps.image_targets.outputs.dockerhub_enabled }}
         uses: docker/login-action@v4
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME || vars.DOCKER }}
-          password: ${{ secrets.DOCKERHUB_TOKEN || secrets.DOCKER }}
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: 🔐 Login to GitHub Container Registry
         uses: docker/login-action@v4
@@ -73,11 +49,19 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Lowercase GitHub Owner
+        run: |
+          echo "GH_OWNER_LC=${OWNER,,}" >>${GITHUB_ENV}
+        env:
+          OWNER: "${{ github.repository_owner }}"
+
       - name: 🏷️ Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ steps.image_targets.outputs.images }}
+          images: |
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
+            ghcr.io/${{ env.GH_OWNER_LC }}/${{ env.IMAGE_NAME }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}

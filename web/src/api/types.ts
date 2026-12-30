@@ -9,6 +9,11 @@ export type SourceEntry = {
   modifiedAt: string;
 };
 
+export type SessionInfo = {
+  authenticated: boolean;
+  outputDir?: string;
+};
+
 export type ParsedBDInfo = {
   playlistName: string;
   discTitle?: string;
@@ -18,11 +23,18 @@ export type ParsedBDInfo = {
   rawText: string;
 };
 
+export type ResolveWarning = {
+  code: string;
+  message: string;
+  params?: Record<string, string>;
+};
+
 export type DraftVideo = {
   name: string;
   codec: string;
   resolution: string;
   hdrType?: string;
+  dvProfile?: string;
 };
 
 export type DraftTrack = {
@@ -36,24 +48,27 @@ export type DraftTrack = {
   forced?: boolean;
 };
 
-export type MakeMKVCache = {
-  playlistName: string;
-  titleId: number;
-  audio: DraftTrack[];
-  subtitles: DraftTrack[];
-};
-
 export type Draft = {
   title?: string;
+  releaseGroup?: string;
   sourceId?: string;
   playlistName?: string;
   outputDir?: string;
   dvMergeEnabled?: boolean;
-  segmentPaths?: string[];
   video: DraftVideo;
   audio: DraftTrack[];
   subtitles: DraftTrack[];
-  makemkv?: MakeMKVCache;
+};
+
+export type CreateJobRequest = {
+  sourceId: string;
+  playlistName: string;
+  outputFilename: string;
+  overwrite?: boolean;
+  title: string;
+  video: DraftVideo;
+  audio: DraftTrack[];
+  subtitles: DraftTrack[];
 };
 
 export type JobStatus = 'running' | 'succeeded' | 'failed';
@@ -69,4 +84,11 @@ export type Job = {
   progressPercent?: number;
   commandPreview?: string;
   message?: string;
+};
+
+export type CurrentJobSnapshot = {
+  job: Job | null;
+  logChunk: string;
+  nextLogOffset: number;
+  logReset: boolean;
 };

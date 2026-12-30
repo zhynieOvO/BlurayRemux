@@ -1,12 +1,46 @@
 package guiserver
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
+
+const (
+	// DiscScanTimeout covers drive initialization, opening the disc and reading
+	// the requested playlist. Saving the selected title uses the job context.
+	DiscScanTimeout     = 4*time.Minute + 50*time.Second
+	minimumTitleSeconds = 120
+)
+
+// OpenDisc applies the same session settings for inspection and export.
+// A zero minimum also probes short, unrelated clips that can stall MakeMKV.
+func (c *Client) OpenDisc(ctx context.Context, path string) error {
+	start := time.Now()
+	if c.cfg.OnLog != nil {
+		c.cfg.OnLog(fmt.Sprintf("opening disc %q (minimum title length %ds)", path, minimumTitleSeconds))
+	}
+	if err := c.UpdateAvailableDrives(ctx, 0); err != nil {
+		return fmt.Errorf("initialize makemkv drives: %w", err)
+	}
+	if err := c.SetSettingInt(ctx, SettingAppExpertMode, 1); err != nil {
+		return fmt.Errorf("enable makemkv expert mode: %w", err)
+	}
+	if err := c.SetSettingInt(ctx, SettingDvdMinimumTitleLength, minimumTitleSeconds); err != nil {
+		return fmt.Errorf("set makemkv minimum title length: %w", err)
+	}
+	if err := c.OpenFile(ctx, path, 0); err != nil {
+		return fmt.Errorf("open makemkv source %q: %w", path, err)
+	}
+	if c.cfg.OnLog != nil {
+		c.cfg.OnLog(fmt.Sprintf("disc opened in %s", time.Since(start).Round(time.Millisecond)))
+	}
+	return nil
+}
 
 var bdmvEntryCandidates = []string{
 	"index.bdmv",
@@ -20,6 +54,33 @@ var bdmvBackupCandidates = []string{
 	"INDEX.BDM",
 	"MovieObject.bdmv",
 	"MOVIEOBJ.BDM",
+}
+
+// ResolveOpenFilePathWithinRoot resolves the MakeMKV open path for sourcePath and
+// ensures both the resolved path and its symlink target remain contained inside root.
+func ResolveOpenFilePathWithinRoot(root, sourcePath string) (string, error) {
+	resolved, err := ResolveOpenFilePath(sourcePath)
+	if err != nil {
+		return "", err
+	}
+
+	trimmedRoot := strings.TrimSpace(root)
+	if trimmedRoot == "" {
+		return "", errors.New("input root is required")
+	}
+	realRoot, err := filepath.EvalSymlinks(trimmedRoot)
+	if err != nil {
+		return "", fmt.Errorf("resolve input root %q: %w", trimmedRoot, err)
+	}
+	realTarget, err := filepath.EvalSymlinks(resolved)
+	if err != nil {
+		return "", fmt.Errorf("resolve open path %q: %w", resolved, err)
+	}
+	rel, err := filepath.Rel(realRoot, realTarget)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("resolved open path %q escapes input root %q", resolved, trimmedRoot)
+	}
+	return resolved, nil
 }
 
 // ResolveOpenFilePath maps a disc/file source path to the raw path expected by apCallOpenFile

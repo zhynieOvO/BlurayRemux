@@ -27,103 +27,30 @@ const isoSource = {
 };
 
 describe('ScanPage', () => {
-  it('renders scan content inside the workspace card and toolbar layout', () => {
-    const { container } = render(
-      <ScanPage
-        locale="en"
-        loading={false}
-        error={null}
-        sources={[longPathSource, secondSource]}
-        selectedSourceId={null}
-        onScan={vi.fn()}
-        onSelectSource={vi.fn()}
-        onNext={vi.fn()}
-      />,
-    );
-
-    expect(container.querySelector('.workspace-card.scan-workspace')).not.toBeNull();
-    expect(container.querySelector('.workspace-toolbar')).not.toBeNull();
-    expect(container.querySelector('.source-grid')).not.toBeNull();
-  });
-
-  it('renders sources as selectable cards before the table details', () => {
-    const { container } = render(
-      <ScanPage
-        locale="en"
-        loading={false}
-        error={null}
-        sources={[longPathSource]}
-        selectedSourceId={null}
-        onScan={vi.fn()}
-        onSelectSource={vi.fn()}
-        onNext={vi.fn()}
-      />,
-    );
-
-    expect(container.querySelector('.source-grid')).not.toBeNull();
-    expect(container.querySelectorAll('.source-card')).toHaveLength(1);
-    expect(screen.getByText(longPathSource.name).closest('.source-card')).not.toBeNull();
-    expect(container.querySelector('.source-card-badge')?.textContent).toBe('BDMV');
-    expect(screen.getByText(/1\.0 KB/i)).toBeInTheDocument();
-  });
-
-  it('uses a dedicated two-up grid layout for source cards', () => {
-    const { container } = render(
-      <ScanPage
-        locale="en"
-        loading={false}
-        error={null}
-        sources={[longPathSource, secondSource]}
-        selectedSourceId={null}
-        onScan={vi.fn()}
-        onSelectSource={vi.fn()}
-        onNext={vi.fn()}
-      />,
-    );
-
-    expect(container.querySelector('.source-grid.source-grid-two-up')).not.toBeNull();
-  });
-
-  it('renders long source names with hoverable full text metadata in the source card', () => {
+  it('renders selectable source cards with type badge, size, and title attributes', () => {
     render(
       <ScanPage
         locale="en"
         loading={false}
         error={null}
-        sources={[longPathSource]}
+        sources={[longPathSource, isoSource]}
         selectedSourceId={null}
         onScan={vi.fn()}
         onSelectSource={vi.fn()}
         onNext={vi.fn()}
-      />,
+      />
     );
 
-    const nameText = screen.getByText(longPathSource.name);
-    expect(nameText).toHaveAttribute('title', longPathSource.name);
-    expect(nameText).toHaveClass('source-card-title');
+    expect(screen.getByRole('heading', { name: /scan sources/i })).toBeInTheDocument();
+    expect(screen.getByText('BDMV')).toBeInTheDocument();
+    expect(screen.getByText('ISO')).toBeInTheDocument();
+    expect(screen.getAllByText('1.0 KB')).toHaveLength(2);
+    expect(screen.getByText(longPathSource.name)).toHaveAttribute('title', longPathSource.name);
+    expect(screen.getByText(longPathSource.path)).toHaveAttribute('title', longPathSource.path);
   });
 
-  it('renders long source paths with hoverable full text metadata in the source card', () => {
+  it('marks the selected source radio input and highlights its card', () => {
     render(
-      <ScanPage
-        locale="en"
-        loading={false}
-        error={null}
-        sources={[longPathSource]}
-        selectedSourceId={null}
-        onScan={vi.fn()}
-        onSelectSource={vi.fn()}
-        onNext={vi.fn()}
-      />,
-    );
-
-    const pathText = screen.getByText(longPathSource.path);
-    expect(pathText).toHaveAttribute('title', longPathSource.path);
-    expect(pathText).toHaveClass('source-card-path');
-  });
-
-  it('marks the selected source card with an active state', () => {
-    const { container } = render(
       <ScanPage
         locale="en"
         loading={false}
@@ -133,13 +60,15 @@ describe('ScanPage', () => {
         onScan={vi.fn()}
         onSelectSource={vi.fn()}
         onNext={vi.fn()}
-      />,
+      />
     );
 
-    expect(container.querySelector('.source-card.is-selected')).not.toBeNull();
+    const radio = screen.getByRole('radio', { name: new RegExp(longPathSource.name, 'i') });
+    expect(radio).toBeChecked();
+    expect(radio.closest('label')).toHaveClass('border-blue-600');
   });
 
-  it('keeps next disabled until a source is selected and forwards selection changes', () => {
+  it('keeps continue disabled until a source is selected and forwards selection changes', () => {
     const onSelectSource = vi.fn();
     const onNext = vi.fn();
     const { rerender } = render(
@@ -152,10 +81,10 @@ describe('ScanPage', () => {
         onScan={vi.fn()}
         onSelectSource={onSelectSource}
         onNext={onNext}
-      />,
+      />
     );
 
-    const nextButton = screen.getByRole('button', { name: /continue to bdinfo/i });
+    const nextButton = screen.getByRole('button', { name: /continue/i });
     expect(nextButton).toBeDisabled();
 
     fireEvent.click(screen.getByLabelText(new RegExp(secondSource.name, 'i')));
@@ -172,37 +101,16 @@ describe('ScanPage', () => {
         onScan={vi.fn()}
         onSelectSource={onSelectSource}
         onNext={onNext}
-      />,
+      />
     );
 
-    const enabledNextButton = screen.getByRole('button', { name: /continue to bdinfo/i });
+    const enabledNextButton = screen.getByRole('button', { name: /continue/i });
     expect(enabledNextButton).not.toBeDisabled();
     fireEvent.click(enabledNextButton);
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the scan and next buttons and shows the ISO badge', () => {
-    render(
-      <ScanPage
-        locale="en"
-        loading={false}
-        error={null}
-        sources={[isoSource]}
-        selectedSourceId={null}
-        onScan={vi.fn()}
-        onSelectSource={vi.fn()}
-        onNext={vi.fn()}
-      />,
-    );
-
-    expect(Array.from(document.querySelectorAll('.workspace-toolbar button')).map((node) => node.textContent?.trim())).toEqual([
-      'Scan',
-      'Continue to BDInfo',
-    ]);
-    expect(document.querySelector('.source-card-badge')?.textContent).toBe('ISO');
-  });
-
-  it('updates the scan copy to mention ISO input support', () => {
+  it('shows empty state copy mentioning BDMV and ISO support', () => {
     const { rerender } = render(
       <ScanPage
         locale="en"
@@ -213,7 +121,7 @@ describe('ScanPage', () => {
         onScan={vi.fn()}
         onSelectSource={vi.fn()}
         onNext={vi.fn()}
-      />,
+      />
     );
 
     expect(screen.getByText(/BDMV folders and ISO files/i)).toBeInTheDocument();
@@ -228,9 +136,55 @@ describe('ScanPage', () => {
         onScan={vi.fn()}
         onSelectSource={vi.fn()}
         onNext={vi.fn()}
-      />,
+      />
     );
 
-    expect(screen.getByText(/支持已解压的BDMV和ISO文件/i)).toBeInTheDocument();
+    expect(screen.getByText(/BDMV 目录和 ISO 文件/i)).toBeInTheDocument();
+  });
+
+  it('filters sources by search query, clears search, and toggles sorting', () => {
+    const olderAlpha = {
+      id: 'alpha',
+      name: 'Alpha Film',
+      path: '/bd_input/Alpha',
+      type: 'bdmv' as const,
+      size: 100,
+      modifiedAt: '2026-01-01T00:00:00Z',
+    };
+    const newerZulu = {
+      id: 'zulu',
+      name: 'Zulu ISO',
+      path: '/bd_input/Zulu.iso',
+      type: 'iso' as const,
+      size: 200,
+      modifiedAt: '2026-03-01T00:00:00Z',
+    };
+
+    render(
+      <ScanPage
+        locale="en"
+        loading={false}
+        error={null}
+        sources={[olderAlpha, newerZulu]}
+        selectedSourceId={null}
+        onScan={vi.fn()}
+        onSelectSource={vi.fn()}
+        onNext={vi.fn()}
+      />
+    );
+
+    const cardTitles = () =>
+      screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label')?.replace(/^Select /, ''));
+
+    expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
+
+    fireEvent.click(screen.getByRole('button', { name: /latest modified/i }));
+    expect(cardTitles()).toEqual(['Alpha Film', 'Zulu ISO']);
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zulu' } });
+    expect(cardTitles()).toEqual(['Zulu ISO']);
+
+    fireEvent.click(screen.getByRole('button', { name: /clear filter/i }));
+    expect(cardTitles()).toEqual(['Alpha Film', 'Zulu ISO']);
   });
 });

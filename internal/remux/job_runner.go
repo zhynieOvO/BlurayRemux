@@ -2,21 +2,23 @@ package remux
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 	"github.com/guowanghushifu/mkv-maker/internal/media/makemkv/guiserver"
 )
 
-const missingMakeMKVTitleID = -1
+var ErrInvalidDraft = errors.New("invalid remux draft")
 
 type JobRunner struct {
 	renameOutput          func(tempPath, finalPath string) error
@@ -27,6 +29,7 @@ type JobRunner struct {
 	runPropEdit           func(ctx context.Context, mkvPath string, spec PropEditSpec, onOutput func(string)) error
 	onCommandPreview      func(string)
 	onProgress            func(int)
+	makeMKVDateOverride   makemkv.CommandDateOverride
 	makeMKVHomeDir        string
 }
 
@@ -39,6 +42,7 @@ func NewJobRunner() *JobRunner {
 		cleanWorkDir:          defaultCleanWorkDir,
 		locateIntermediateMKV: defaultLocateIntermediateMKV,
 		runPropEdit:           defaultRunPropEdit,
+		makeMKVDateOverride:   makemkv.NewCommandDateOverride(nil),
 		makeMKVHomeDir:        "/config",
 	}
 	jr.runMakeMKVDirect = jr.defaultRunMakeMKVDirect
@@ -168,6 +172,16 @@ func (r *JobRunner) executeDirect(ctx context.Context, draft Draft, onOutput fun
 	}
 
 	propEditSpec := buildPropEditSpec(applyResult)
+	for _, tr := range applyResult.Tracks {
+		if tr.OrderWeightFallback != nil {
+			emitDiagnostic(
+				"warning: track %d (%s) order weight was not writable in MakeMKV; mkvpropedit selector=%s adjusted to source order",
+				tr.TrackIndex,
+				tr.Type,
+				tr.Selector,
+			)
+		}
+	}
 	if len(BuildMKVPropEditArgs(producedMKV, propEditSpec)) > 0 {
 		emitDiagnostic("mkvpropedit stage start path=%s", producedMKV)
 	}
@@ -247,10 +261,18 @@ func (r *JobRunner) defaultRunMakeMKVDirect(
 		onOutput(normalizeLogChunk(trimmed))
 	}
 
-	client, err := guiserver.Open(ctx, guiserver.Config{
-		Binary:  makemkvconBinaryPath,
-		HomeDir: homeDir,
-		OnLog:   emitLogLine,
+	scanCtx, cancelScan := context.WithTimeout(ctx, guiserver.DiscScanTimeout)
+	defer cancelScan()
+	client, err := guiserver.Open(scanCtx, guiserver.Config{
+		Binary:       makemkvconBinaryPath,
+		HomeDir:      homeDir,
+		DateOverride: r.makeMKVDateOverride,
+		OnLog: func(line string) {
+			if !savingPhase.Load() {
+				log.Printf("remux playlist=%s makemkv: %s", draft.Playlist, line)
+			}
+			emitLogLine(line)
+		},
 		OnProgress: func(current, total int) {
 			if total <= 0 || !savingPhase.Load() {
 				return
@@ -267,31 +289,30 @@ func (r *JobRunner) defaultRunMakeMKVDirect(
 		_ = client.Close()
 	}()
 
-	if err := client.UpdateAvailableDrives(ctx, 0); err != nil {
-		return guiserver.ApplyResult{}, fmt.Errorf("initialize makemkv drives: %w", err)
-	}
-
-	if err := client.SetSettingInt(ctx, guiserver.SettingAppExpertMode, 1); err != nil {
-		return guiserver.ApplyResult{}, fmt.Errorf("enable makemkv expert mode: %w", err)
-	}
-
-	if err := client.OpenFile(ctx, openPath, 0); err != nil {
-		return guiserver.ApplyResult{}, fmt.Errorf("open source %q: %w", openPath, err)
-	}
-
-	selectDirectProfile(ctx, client, emitLogLine)
-	if err := ctx.Err(); err != nil {
+	if err := client.OpenDisc(scanCtx, openPath); err != nil {
 		return guiserver.ApplyResult{}, err
 	}
 
-	coll, err := guiserver.HydrateCollection(ctx, client)
-	if err != nil {
-		return guiserver.ApplyResult{}, fmt.Errorf("hydrate makemkv title collection: %w", err)
+	selectDirectProfile(scanCtx, client, emitLogLine)
+	if err := scanCtx.Err(); err != nil {
+		return guiserver.ApplyResult{}, err
 	}
 
-	targetTitle, targetIdx, err := resolveDirectTargetTitle(coll, draft)
+	playlistName := strings.TrimSpace(draft.Playlist)
+	if playlistName == "" {
+		return guiserver.ApplyResult{}, errors.New("playlist name is required")
+	}
+	coll, targetTitle, err := guiserver.HydrateCollectionForPlaylist(scanCtx, client, playlistName)
+	cancelScan()
 	if err != nil {
-		return guiserver.ApplyResult{}, err
+		return guiserver.ApplyResult{}, fmt.Errorf("hydrate makemkv title for playlist %q: %w", playlistName, err)
+	}
+	targetIdx := targetTitle.Index
+	for i, candidate := range coll.Titles {
+		if candidate.Handle == targetTitle.Handle {
+			targetIdx = i
+			break
+		}
 	}
 
 	spec, err := buildDirectExportSpec(draft, targetTitle, targetIdx)
@@ -345,31 +366,6 @@ func selectDirectProfile(ctx context.Context, client *guiserver.Client, emitLog 
 	}
 }
 
-func resolveDirectTargetTitle(coll guiserver.TitleCollection, draft Draft) (guiserver.Title, int, error) {
-	if strings.TrimSpace(draft.Playlist) != "" {
-		title, err := guiserver.FindTitleByPlaylist(coll, draft.Playlist)
-		if err != nil {
-			return guiserver.Title{}, -1, err
-		}
-		for i, candidate := range coll.Titles {
-			if candidate.Handle == title.Handle {
-				return title, i, nil
-			}
-		}
-		return title, title.Index, nil
-	}
-
-	for i, candidate := range coll.Titles {
-		if candidate.Index == draft.MakeMKV.TitleID {
-			return candidate, i, nil
-		}
-	}
-	if draft.MakeMKV.TitleID >= 0 && draft.MakeMKV.TitleID < len(coll.Titles) {
-		return coll.Titles[draft.MakeMKV.TitleID], draft.MakeMKV.TitleID, nil
-	}
-	return guiserver.Title{}, -1, fmt.Errorf("target title not found (playlist=%q titleId=%d)", draft.Playlist, draft.MakeMKV.TitleID)
-}
-
 func buildDirectExportSpec(draft Draft, targetTitle guiserver.Title, targetIdx int) (guiserver.ExportSpec, error) {
 	visibleAudio, visibleSubtitles := guiserver.CollectVisibleTracks(targetTitle)
 	tracks := make([]guiserver.TrackExportSpec, 0, len(draft.Audio)+len(draft.Subtitles))
@@ -415,9 +411,14 @@ func buildDirectExportSpec(draft Draft, targetTitle guiserver.Title, targetIdx i
 		})
 	}
 
+	var titleNamePtr *string
+	if titleName := strings.TrimSpace(draft.Title); titleName != "" {
+		titleNamePtr = &titleName
+	}
+
 	var videoNamePtr *string
-	if strings.TrimSpace(draft.Video.Name) != "" {
-		videoName := draft.Video.Name
+	videoName := strings.TrimSpace(draft.Video.Name)
+	if videoName != "" || (len(targetTitle.Tracks) > 0 && strings.TrimSpace(targetTitle.Tracks[0].Name) != "") {
 		videoNamePtr = &videoName
 	}
 
@@ -425,6 +426,7 @@ func buildDirectExportSpec(draft Draft, targetTitle guiserver.Title, targetIdx i
 		Playlist:       strings.TrimSpace(draft.Playlist),
 		TitleIndex:     targetIdx,
 		OutputFileName: filepath.Base(strings.TrimSpace(draft.OutputPath)),
+		TitleName:      titleNamePtr,
 		VideoName:      videoNamePtr,
 		Tracks:         tracks,
 	}, nil
@@ -432,7 +434,8 @@ func buildDirectExportSpec(draft Draft, targetTitle guiserver.Title, targetIdx i
 
 func buildPropEditSpec(applyResult guiserver.ApplyResult) PropEditSpec {
 	spec := PropEditSpec{
-		VideoName: applyResult.VideoNameFallback,
+		SegmentTitle: applyResult.TitleNameFallback,
+		VideoName:    applyResult.VideoNameFallback,
 	}
 	if len(applyResult.Tracks) == 0 {
 		return spec
@@ -442,7 +445,11 @@ func buildPropEditSpec(applyResult guiserver.ApplyResult) PropEditSpec {
 	for _, tr := range applyResult.Tracks {
 		var lang string
 		if tr.NeedsPropEditChinese {
-			lang = "zh-Hans"
+			if tag, ok := ResolveChineseBCP47Tag(tr.OriginalLanguage); ok {
+				lang = tag
+			} else {
+				lang = "zh-Hans"
+			}
 		} else if tr.LangFallback != nil {
 			lang = *tr.LangFallback
 		}
@@ -507,8 +514,8 @@ func (r *JobRunner) buildDirectCommandPreview(draft Draft) string {
 		args = append(args, "--playlist", playlist)
 	}
 	args = append(args, "--output", strings.TrimSpace(draft.OutputPath))
-	if draftHasChineseTracks(draft) {
-		args = append(args, "+ mkvpropedit zh-Hans")
+	if tags := draftChineseBCP47Tags(draft); len(tags) > 0 {
+		args = append(args, "+ mkvpropedit "+strings.Join(tags, ","))
 	}
 	return FormatCommandPreview("makemkvcon guiserver "+guiserver.ABIVersion+"+std", args)
 }
@@ -535,18 +542,25 @@ func previewOpenFilePath(sourcePath string) string {
 	return filepath.Join(cleaned, "BDMV", "index.bdmv")
 }
 
-func draftHasChineseTracks(draft Draft) bool {
+func draftChineseBCP47Tags(draft Draft) []string {
+	var tags []string
+	appendTag := func(language string) {
+		tag, ok := ResolveChineseBCP47Tag(language)
+		if ok && !slices.Contains(tags, tag) {
+			tags = append(tags, tag)
+		}
+	}
 	for _, track := range draft.Audio {
-		if track.Selected && NeedsChineseBCP47Patch(track.Language) {
-			return true
+		if track.Selected {
+			appendTag(track.Language)
 		}
 	}
 	for _, track := range draft.Subtitles {
-		if track.Selected && NeedsChineseBCP47Patch(track.Language) {
-			return true
+		if track.Selected {
+			appendTag(track.Language)
 		}
 	}
-	return false
+	return tags
 }
 
 func (r *JobRunner) finalizeOutput(tempPath, finalPath string) error {
@@ -652,135 +666,68 @@ func makeMKVSourcePath(draft Draft) string {
 	return strings.TrimSpace(draft.SourcePath)
 }
 
-type executionPayload struct {
-	Source struct {
-		Name string `json:"name"`
-		Path string `json:"path"`
-		Type string `json:"type"`
-	} `json:"source"`
-	BDInfo struct {
-		PlaylistName string `json:"playlistName"`
-	} `json:"bdinfo"`
-	Draft struct {
-		Title        string          `json:"title"`
-		PlaylistName string          `json:"playlistName"`
-		EnableDV     bool            `json:"dvMergeEnabled"`
-		SegmentPaths []string        `json:"segmentPaths"`
-		Video        VideoTrack      `json:"video"`
-		Audio        []AudioTrack    `json:"audio"`
-		Subtitles    []SubtitleTrack `json:"subtitles"`
-		MakeMKV      json.RawMessage `json:"makemkv"`
-	} `json:"draft"`
-	OutputPath string `json:"outputPath"`
-}
-
-func decodeMakeMKVTitleCache(raw json.RawMessage) (MakeMKVTitleCache, error) {
-	if len(raw) == 0 {
-		return MakeMKVTitleCache{}, nil
-	}
-
-	var cache MakeMKVTitleCache
-	if err := json.Unmarshal(raw, &cache); err != nil {
-		return MakeMKVTitleCache{}, err
-	}
-
-	var presence struct {
-		TitleID *json.RawMessage `json:"titleId"`
-	}
-	if err := json.Unmarshal(raw, &presence); err != nil {
-		return MakeMKVTitleCache{}, err
-	}
-	if presence.TitleID == nil {
-		cache.TitleID = missingMakeMKVTitleID
-	}
-	return cache, nil
-}
-
 func buildExecutionDraft(req StartRequest) (Draft, error) {
-	payloadJSON := strings.TrimSpace(req.PayloadJSON)
-	if payloadJSON == "" {
-		return Draft{}, errors.New("job payload is empty")
+	if req.Draft == nil {
+		return Draft{}, fmt.Errorf("%w: job draft is required", ErrInvalidDraft)
 	}
 
-	var payload executionPayload
-	if err := json.Unmarshal([]byte(payloadJSON), &payload); err != nil {
-		return Draft{}, err
-	}
+	draft := *req.Draft
+	draft.Audio = slices.Clone(req.Draft.Audio)
+	draft.Subtitles = slices.Clone(req.Draft.Subtitles)
+	draft.Title = strings.TrimSpace(draft.Title)
 
-	makeMKVCache, err := decodeMakeMKVTitleCache(payload.Draft.MakeMKV)
-	if err != nil {
-		return Draft{}, err
-	}
-
-	sourceType := strings.TrimSpace(payload.Source.Type)
+	sourceType := strings.TrimSpace(req.SourceType)
 	if sourceType != "" && !strings.EqualFold(sourceType, "bdmv") && !strings.EqualFold(sourceType, "iso") {
-		return Draft{}, errors.New("only bdmv and iso source payloads are supported")
+		return Draft{}, fmt.Errorf("%w: only bdmv and iso source payloads are supported", ErrInvalidDraft)
 	}
 
-	playlistName := strings.ToUpper(strings.TrimSpace(payload.BDInfo.PlaylistName))
-	if playlistName == "" {
-		playlistName = strings.ToUpper(strings.TrimSpace(payload.Draft.PlaylistName))
-	}
+	playlistName := strings.ToUpper(strings.TrimSpace(draft.Playlist))
 	if playlistName == "" {
 		playlistName = strings.ToUpper(strings.TrimSpace(req.PlaylistName))
 	}
 	if playlistName == "" {
-		return Draft{}, errors.New("job payload is missing playlist name")
+		return Draft{}, fmt.Errorf("%w: job draft is missing playlist name", ErrInvalidDraft)
 	}
+	draft.Playlist = playlistName
 
-	sourcePath := strings.TrimSpace(payload.Source.Path)
+	sourcePath := strings.TrimSpace(draft.SourcePath)
 	if sourcePath == "" {
-		return Draft{}, errors.New("job payload is missing source path")
+		return Draft{}, fmt.Errorf("%w: job draft is missing source path", ErrInvalidDraft)
 	}
 	if strings.EqualFold(filepath.Ext(sourcePath), ".mkv") {
-		return Draft{}, errors.New("only bdmv and iso source payloads are supported")
+		return Draft{}, fmt.Errorf("%w: only bdmv and iso source payloads are supported", ErrInvalidDraft)
 	}
-	makeMKVSourcePath := sourcePath
+	makeMKVSourcePath := strings.TrimSpace(draft.MakeMKVSourcePath)
+	if makeMKVSourcePath == "" {
+		makeMKVSourcePath = sourcePath
+	}
 	if !strings.EqualFold(sourceType, "iso") && !strings.EqualFold(filepath.Ext(sourcePath), ".iso") {
 		sourcePath = resolvePlaylistPath(sourcePath, playlistName)
 	}
+	draft.SourcePath = sourcePath
+	draft.MakeMKVSourcePath = makeMKVSourcePath
 
-	outputPath := strings.TrimSpace(payload.OutputPath)
+	outputPath := strings.TrimSpace(draft.OutputPath)
 	if outputPath == "" {
 		outputPath = strings.TrimSpace(req.OutputPath)
 	}
 	if outputPath == "" {
-		return Draft{}, errors.New("job payload is missing output path")
+		return Draft{}, fmt.Errorf("%w: job draft is missing output path", ErrInvalidDraft)
+	}
+	draft.OutputPath = outputPath
+
+	for _, track := range draft.Audio {
+		if track.Selected && track.SourceIndex < 0 {
+			return Draft{}, fmt.Errorf("%w: audio sourceIndex %d is invalid", ErrInvalidDraft, track.SourceIndex)
+		}
+	}
+	for _, track := range draft.Subtitles {
+		if track.Selected && track.SourceIndex < 0 {
+			return Draft{}, fmt.Errorf("%w: subtitle sourceIndex %d is invalid", ErrInvalidDraft, track.SourceIndex)
+		}
 	}
 
-	draft := Draft{
-		Title:             strings.TrimSpace(payload.Draft.Title),
-		Playlist:          playlistName,
-		SourcePath:        sourcePath,
-		MakeMKVSourcePath: makeMKVSourcePath,
-		OutputPath:        outputPath,
-		EnableDV:          payload.Draft.EnableDV,
-		SegmentPaths:      payload.Draft.SegmentPaths,
-		Video:             payload.Draft.Video,
-		Audio:             payload.Draft.Audio,
-		Subtitles:         payload.Draft.Subtitles,
-		MakeMKV:           makeMKVCache,
-	}
-	if err := validateMakeMKVCache(draft, strings.TrimSpace(payload.Source.Type)); err != nil {
-		return Draft{}, err
-	}
 	return draft, nil
-}
-
-func validateMakeMKVCache(draft Draft, sourceType string) error {
-	if sourceType != "" && !strings.EqualFold(sourceType, "bdmv") && !strings.EqualFold(sourceType, "iso") {
-		return nil
-	}
-	if strings.TrimSpace(draft.MakeMKV.PlaylistName) == "" && draft.MakeMKV.TitleID == 0 && len(draft.MakeMKV.Audio) == 0 && len(draft.MakeMKV.Subtitles) == 0 {
-		return errors.New("makemkv cache is required for bdmv/iso remux")
-	}
-	if !strings.EqualFold(strings.TrimSpace(draft.MakeMKV.PlaylistName), strings.TrimSpace(draft.Playlist)) {
-		return errors.New("makemkv cache playlist does not match draft playlist")
-	}
-	if draft.MakeMKV.TitleID < missingMakeMKVTitleID {
-		return errors.New("makemkv cache titleId is invalid")
-	}
-	return nil
 }
 
 func resolvePlaylistPath(sourcePath, playlistName string) string {

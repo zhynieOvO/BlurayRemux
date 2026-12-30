@@ -8,7 +8,9 @@ import (
 	"strings"
 )
 
-func validateNewOutputPathWithinRoot(root, candidate string) error {
+var errOutputFileExists = errors.New("output file already exists")
+
+func validateNewOutputPathWithinRoot(root, candidate string, allowOverwrite bool) error {
 	if !isPathWithinRoot(root, candidate) {
 		return fmt.Errorf("output path is outside output root")
 	}
@@ -24,6 +26,9 @@ func validateNewOutputPathWithinRoot(root, candidate string) error {
 	case info.IsDir():
 		return fmt.Errorf("output path must be a file")
 	case info.Mode().IsRegular():
+		if !allowOverwrite {
+			return errOutputFileExists
+		}
 		return nil
 	default:
 		return fmt.Errorf("output path must be a regular file")
@@ -55,19 +60,15 @@ func resolvePathForContainment(path string, mustExist bool) (string, error) {
 		return filepath.EvalSymlinks(absPath)
 	}
 
-	dir := absPath
-	if info, err := os.Stat(absPath); err == nil && info.IsDir() {
-		dir = absPath
-	} else {
-		dir = filepath.Dir(absPath)
-	}
-
-	resolvedDir, err := filepath.EvalSymlinks(dir)
-	if err != nil {
+	if _, err := os.Lstat(absPath); err == nil {
+		return filepath.EvalSymlinks(absPath)
+	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", err
 	}
-	if dir == absPath {
-		return resolvedDir, nil
+
+	resolvedDir, err := filepath.EvalSymlinks(filepath.Dir(absPath))
+	if err != nil {
+		return "", err
 	}
 	return filepath.Join(resolvedDir, filepath.Base(absPath)), nil
 }

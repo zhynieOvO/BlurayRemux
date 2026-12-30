@@ -1,7 +1,6 @@
 package media
 
 import (
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -172,8 +171,8 @@ func TestScannerGivesDistinctIDsToISOFilesWithSameBasename(t *testing.T) {
 	}
 
 	expectedIDs := map[string]string{
-		url.PathEscape(filepath.ToSlash(filepath.Join("dir1", "Movie.iso"))): isoOne,
-		url.PathEscape(filepath.ToSlash(filepath.Join("dir2", "Movie.iso"))): isoTwo,
+		filepath.ToSlash(filepath.Join("dir1", "Movie.iso")): isoOne,
+		filepath.ToSlash(filepath.Join("dir2", "Movie.iso")): isoTwo,
 	}
 	for _, item := range items {
 		if item.Type != SourceISO {
@@ -274,6 +273,300 @@ func TestScannerFindsMultipleRootLevelISOFiles(t *testing.T) {
 		name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 		if found[path] != name {
 			t.Fatalf("expected ISO path %q to map to name %q, got %+v", path, name, items)
+		}
+	}
+}
+
+func TestScannerGivesDistinctIDsToBDMVFoldersWithSameBasename(t *testing.T) {
+	root := t.TempDir()
+	discOne := filepath.Join(root, "dir1", "DiscA")
+	discTwo := filepath.Join(root, "dir2", "DiscA")
+	for _, discPath := range []string{discOne, discTwo} {
+		if err := os.MkdirAll(filepath.Join(discPath, "BDMV", "PLAYLIST"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(discPath, "BDMV", "index.bdmv"), []byte("index"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	scanner := NewScanner()
+	items, err := scanner.Scan(root)
+	if err != nil {
+		t.Fatalf("Scan returned error: %v", err)
+	}
+	if len(items) != 2 {
+		t.Fatalf("expected 2 BDMV items, got %+v", items)
+	}
+
+	expectedIDs := map[string]string{
+		"dir1/DiscA": discOne,
+		"dir2/DiscA": discTwo,
+	}
+	for _, item := range items {
+		if item.Type != SourceBDMV {
+			t.Fatalf("expected BDMV source, got %+v", item)
+		}
+		expectedPath, ok := expectedIDs[item.ID]
+		if !ok {
+			t.Fatalf("unexpected BDMV ID %q, got %+v", item.ID, items)
+		}
+		if item.Path != expectedPath {
+			t.Fatalf("expected BDMV ID %q to map to path %q, got %q", item.ID, expectedPath, item.Path)
+		}
+		delete(expectedIDs, item.ID)
+	}
+	if len(expectedIDs) != 0 {
+		t.Fatalf("missing expected BDMV IDs, got %+v", items)
+	}
+}
+
+func TestScannerPreservesSpecialCharactersInSourceIDs(t *testing.T) {
+	root := t.TempDir()
+	bdmvDir := filepath.Join(root, "2024", "Disc #1? 100% 中文")
+	isoFile := filepath.Join(root, "sub", "Movie #1?.iso")
+	if err := os.MkdirAll(filepath.Join(bdmvDir, "BDMV", "PLAYLIST"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bdmvDir, "BDMV", "index.bdmv"), []byte("index"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(isoFile), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(isoFile, []byte("iso"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	scanner := NewScanner()
+	items, err := scanner.Scan(root)
+	if err != nil {
+		t.Fatalf("Scan returned error: %v", err)
+	}
+	if len(items) != 2 {
+		t.Fatalf("expected 2 items, got %+v", items)
+	}
+
+	expectedIDs := map[string]string{
+		"2024/Disc #1? 100% 中文": bdmvDir,
+		"sub/Movie #1?.iso":      isoFile,
+	}
+	for _, item := range items {
+		expectedPath, ok := expectedIDs[item.ID]
+		if !ok {
+			t.Fatalf("unexpected source ID %q, got %+v", item.ID, items)
+		}
+		if item.Path != expectedPath {
+			t.Fatalf("expected source ID %q to map to path %q, got %q", item.ID, expectedPath, item.Path)
+		}
+		delete(expectedIDs, item.ID)
+	}
+	if len(expectedIDs) != 0 {
+		t.Fatalf("missing expected IDs %+v", expectedIDs)
+	}
+}
+
+func TestScannerSkipsUnreadableSubdirectoryAndDanglingSymlink(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("chmod 0000 permission test is ineffective when running as root")
+	}
+
+	root := t.TempDir()
+	goodISO := filepath.Join(root, "Good.iso")
+	if err := os.WriteFile(goodISO, []byte("iso-data"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(root, "missing.iso"), filepath.Join(root, "Dangling.iso")); err != nil {
+		t.Fatal(err)
+	}
+	lockedDir := filepath.Join(root, "@eaDir")
+	if err := os.MkdirAll(lockedDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(lockedDir, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = os.Chmod(lockedDir, 0o755)
+	}()
+
+	scanner := NewScanner()
+	items, err := scanner.Scan(root)
+	if err != nil {
+		t.Fatalf("expected Scan to skip unreadable subdir and dangling symlink, got error: %v", err)
+	}
+	if len(items) != 1 || items[0].ID != "Good.iso" {
+		t.Fatalf("expected only Good.iso, got %+v", items)
+	}
+}
+
+func TestScannerSupportsSymlinksCycleProtectionCaseInsensitiveBDMVAndRootBDMV(t *testing.T) {
+	t.Run("symlinked disc and cycle protection", func(t *testing.T) {
+		root := t.TempDir()
+		realDir := filepath.Join(root, "library")
+		discDir := filepath.Join(realDir, "DiscLower")
+		if err := os.MkdirAll(filepath.Join(discDir, "bdmv"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(discDir, "bdmv", "INDEX.BDM"), []byte("idx"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		realISO := filepath.Join(realDir, "Film.iso")
+		if err := os.WriteFile(realISO, []byte("123456"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		// Symlink ISO and directory cycle back to root.
+		if err := os.Symlink(realISO, filepath.Join(root, "AliasFilm.iso")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(root, filepath.Join(realDir, "loop")); err != nil {
+			t.Fatal(err)
+		}
+
+		scanner := NewScanner()
+		items, err := scanner.Scan(root)
+		if err != nil {
+			t.Fatalf("Scan returned error: %v", err)
+		}
+		if len(items) != 3 {
+			t.Fatalf("expected 3 items (1 BDMV + 2 ISOs without infinite loop), got %+v", items)
+		}
+
+		var foundAlias bool
+		var foundLowerBDMV bool
+		for _, item := range items {
+			if item.ID == "AliasFilm.iso" && item.Size == 6 && item.Type == SourceISO {
+				foundAlias = true
+			}
+			if item.ID == "library/DiscLower" && item.Type == SourceBDMV {
+				foundLowerBDMV = true
+			}
+		}
+		if !foundAlias || !foundLowerBDMV {
+			t.Fatalf("expected symlinked ISO with target size and case-insensitive BDMV, got %+v", items)
+		}
+	})
+
+	t.Run("root directory itself is BDMV", func(t *testing.T) {
+		parent := t.TempDir()
+		discRoot := filepath.Join(parent, "SoloDisc")
+		if err := os.MkdirAll(filepath.Join(discRoot, "BDMV", "PLAYLIST"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(discRoot, "BDMV", "index.bdmv"), []byte("idx"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		scanner := NewScanner()
+		items, err := scanner.Scan(discRoot)
+		if err != nil {
+			t.Fatalf("Scan returned error: %v", err)
+		}
+		if len(items) != 1 || items[0].ID != "SoloDisc" || items[0].Path != discRoot {
+			t.Fatalf("expected SoloDisc root entry, got %+v", items)
+		}
+
+		lookedUp, ok, err := scanner.Lookup(discRoot, "SoloDisc")
+		if err != nil || !ok || lookedUp.Path != discRoot {
+			t.Fatalf("Lookup(root-bdmv) = (%+v, %v, %v)", lookedUp, ok, err)
+		}
+	})
+}
+
+func TestScannerLookupResolvesValidEntriesAndRejectsInvalid(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	outsideISO := filepath.Join(outside, "secret.iso")
+	if err := os.WriteFile(outsideISO, []byte("secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideISO, filepath.Join(root, "escape.iso")); err != nil {
+		t.Fatal(err)
+	}
+
+	discDir := filepath.Join(root, "sub", "DiscA")
+	if err := os.MkdirAll(filepath.Join(discDir, "BDMV", "PLAYLIST"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "emptyDir"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	isoPath := filepath.Join(root, "sub", "Movie.iso")
+	if err := os.WriteFile(isoPath, []byte("iso"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	scanner := NewScanner()
+
+	if got, ok, err := scanner.Lookup(root, "sub/DiscA"); err != nil || !ok || got.Type != SourceBDMV || got.Path != discDir {
+		t.Fatalf("Lookup BDMV = (%+v, %v, %v)", got, ok, err)
+	}
+	if got, ok, err := scanner.Lookup(root, "sub/Movie.iso"); err != nil || !ok || got.Type != SourceISO || got.Path != isoPath {
+		t.Fatalf("Lookup ISO = (%+v, %v, %v)", got, ok, err)
+	}
+	for _, invalidID := range []string{"", ".", "..", "../escape.iso", "sub/../emptyDir", "escape.iso", "missing.iso", "/etc/passwd"} {
+		if got, ok, err := scanner.Lookup(root, invalidID); err != nil || ok {
+			t.Fatalf("expected Lookup(%q) to return not found, got (%+v, %v, %v)", invalidID, got, ok, err)
+		}
+	}
+}
+
+func TestScannerSkipsExternalSymlinksInScanAndLookup(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+
+	// Valid in-root ISO
+	validISO := filepath.Join(root, "Valid.iso")
+	if err := os.WriteFile(validISO, []byte("iso"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Escaping ISO symlink
+	outsideISO := filepath.Join(outside, "Secret.iso")
+	if err := os.WriteFile(outsideISO, []byte("secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideISO, filepath.Join(root, "EscapeISO.iso")); err != nil {
+		t.Fatal(err)
+	}
+
+	// Escaping directory symlink containing a BDMV tree
+	outsideDisc := filepath.Join(outside, "OutsideDisc")
+	if err := os.MkdirAll(filepath.Join(outsideDisc, "BDMV", "PLAYLIST"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outsideDisc, "BDMV", "index.bdmv"), []byte("idx"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideDisc, filepath.Join(root, "EscapeDir")); err != nil {
+		t.Fatal(err)
+	}
+
+	// In-root disc dir whose BDMV/index.bdmv or BDMV/PLAYLIST points outside root
+	trapDisc := filepath.Join(root, "TrapDisc")
+	if err := os.MkdirAll(filepath.Join(trapDisc, "BDMV"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	outsideIndex := filepath.Join(outside, "index.bdmv")
+	if err := os.WriteFile(outsideIndex, []byte("secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideIndex, filepath.Join(trapDisc, "BDMV", "index.bdmv")); err != nil {
+		t.Fatal(err)
+	}
+
+	scanner := NewScanner()
+	items, err := scanner.Scan(root)
+	if err != nil {
+		t.Fatalf("Scan returned error: %v", err)
+	}
+	if len(items) != 1 || items[0].ID != "Valid.iso" {
+		t.Fatalf("expected only Valid.iso when escaping symlinks exist, got %+v", items)
+	}
+
+	for _, id := range []string{"EscapeISO.iso", "EscapeDir", "TrapDisc"} {
+		if got, ok, err := scanner.Lookup(root, id); err != nil || ok {
+			t.Fatalf("expected Lookup(%q) to reject escaping symlink, got (%+v, %v, %v)", id, got, ok, err)
 		}
 	}
 }

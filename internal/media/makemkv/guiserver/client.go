@@ -8,10 +8,14 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 )
 
 const defaultBinaryPath = "/opt/makemkv/bin/makemkvcon"
@@ -31,6 +35,7 @@ var (
 type Config struct {
 	Binary         string
 	HomeDir        string
+	DateOverride   makemkv.CommandDateOverride
 	IdleInterval   time.Duration
 	StartupTimeout time.Duration
 	OnLog          func(string)
@@ -109,14 +114,17 @@ type Client struct {
 	layoutNames     []uint32
 	layoutValues    map[uint32]string
 	drives          map[uint32]DriveInfo
-	rawColl         RawTitleCollection
-	treeUpdated     bool
+	rawColl           RawTitleCollection
+	treeUpdated       bool
+	uiErrors          []string
+	saveSummaryFailed bool
 
-	closeOnce sync.Once
+	releaseDate func()
+	closeOnce   sync.Once
 }
 
-// Open launches `<Binary> guiserver A0001+std`, performs the 3-step A0001+std handshake,
-// and loads the interface language table.
+// Open launches `<Binary> guiserver A0001+std`, activates DateOverride across startup,
+// performs the 3-step A0001+std handshake, and loads the interface language table.
 func Open(ctx context.Context, cfg Config) (*Client, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -127,30 +135,41 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 
 	cfg = normalizeConfig(cfg)
 
+	releaseDate, err := beginDateOverride(ctx, cfg.DateOverride)
+	if err != nil {
+		return nil, err
+	}
+
 	cmd := exec.Command(cfg.Binary, "guiserver", ABIVersion+"+std")
 	if cfg.HomeDir != "" {
-		cmd.Env = withEnvVar(os.Environ(), "HOME", cfg.HomeDir)
+		cmd.Env = makemkv.SanitizeProcessEnv(os.Environ(), "HOME="+cfg.HomeDir)
+	} else {
+		cmd.Env = makemkv.SanitizeProcessEnv(os.Environ())
 	}
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
+		releaseDate()
 		return nil, fmt.Errorf("create stdin pipe: %w", err)
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		_ = stdin.Close()
+		releaseDate()
 		return nil, fmt.Errorf("create stdout pipe: %w", err)
 	}
 	stderrPipe, err := cmd.StderrPipe()
 	if err != nil {
 		_ = stdin.Close()
 		_ = stdout.Close()
+		releaseDate()
 		return nil, fmt.Errorf("create stderr pipe: %w", err)
 	}
 
 	if err := cmd.Start(); err != nil {
 		_ = stdin.Close()
 		_ = stdout.Close()
+		releaseDate()
 		return nil, fmt.Errorf("start %s guiserver: %w", cfg.Binary, err)
 	}
 
@@ -162,7 +181,7 @@ func Open(ctx context.Context, cfg Config) (*Client, error) {
 	}()
 
 	waitDone := make(chan struct{})
-	client := newClient(cfg, cmd, stdin, stdout, waitDone, stderrBuf)
+	client := newClient(cfg, cmd, stdin, stdout, waitDone, stderrBuf, releaseDate)
 	go func() {
 		<-stderrDone
 		client.waitErr = cmd.Wait()
@@ -190,8 +209,12 @@ func OpenStreams(ctx context.Context, stdout io.ReadCloser, stdin io.WriteCloser
 	}
 
 	cfg = normalizeConfig(cfg)
+	releaseDate, err := beginDateOverride(ctx, cfg.DateOverride)
+	if err != nil {
+		return nil, err
+	}
 
-	client := newClient(cfg, nil, stdin, stdout, nil, nil)
+	client := newClient(cfg, nil, stdin, stdout, nil, nil, releaseDate)
 	if err := client.initSession(ctx); err != nil {
 		_ = client.forceClose()
 		return nil, err
@@ -221,6 +244,7 @@ func newClient(
 	stdout io.ReadCloser,
 	waitDone chan struct{},
 	stderrBuf *cappedBuffer,
+	releaseDate func(),
 ) *Client {
 	return &Client{
 		cfg:          cfg,
@@ -233,7 +257,34 @@ func newClient(
 		langTable:    make(map[uint32]string),
 		layoutValues: make(map[uint32]string),
 		drives:       make(map[uint32]DriveInfo),
+		releaseDate:  releaseDate,
 	}
+}
+
+func beginDateOverride(ctx context.Context, override makemkv.CommandDateOverride) (func(), error) {
+	if override.ExpireDate() == nil {
+		return func() {}, nil
+	}
+	started := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = makemkv.RunWithCommandDateOverride(override, ctx, func(context.Context) (struct{}, error) {
+			close(started)
+			<-release
+			return struct{}{}, nil
+		})
+	}()
+	<-started
+
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			close(release)
+			<-done
+		})
+	}, nil
 }
 
 func (c *Client) initSession(ctx context.Context) error {
@@ -673,7 +724,12 @@ func (c *Client) handleUiMessage(args []uint32, data []byte) ([]uint32, []byte) 
 		c.cfg.OnLog(text)
 	}
 
-	switch flags & UIMsgBoxMask {
+	boxType := flags & UIMsgBoxMask
+	if boxType == UIMsgBoxError || boxType == UIMsgBoxYesNoErr || isFatalMakeMKVMessage(text) {
+		c.recordJobError(text, isFatalSaveSummary(text))
+	}
+
+	switch boxType {
 	case UIMsgBoxOK, UIMsgBoxError, UIMsgBoxWarning:
 		return []uint32{UIMsgYes}, nil
 	case UIMsgBoxYesNo, UIMsgBoxYesNoErr, UIMsgBoxYesNoReg:
@@ -977,7 +1033,15 @@ func (c *Client) OpenFile(ctx context.Context, path string, flags uint32) error 
 	if argAt(retArgs, 0) == 0 {
 		return fmt.Errorf("apCallOpenFile rejected %q", trimmed)
 	}
-	return c.pumpUntilLeaveJobMode(ctx)
+	if err := c.pumpUntilLeaveJobMode(ctx); err != nil {
+		return err
+	}
+	if len(c.RawTitleCollection().Titles) == 0 {
+		if errs := c.JobErrors(); len(errs) > 0 {
+			return fmt.Errorf("makemkv failed to open %q: %s", trimmed, strings.Join(errs, "; "))
+		}
+	}
+	return nil
 }
 
 // GetUiItemState retrieves the bitmask state for handle via apCallGetUiItemState (24).
@@ -1094,7 +1158,13 @@ func (c *Client) SaveAllSelectedTitlesToMkv(ctx context.Context) error {
 	if argAt(retArgs, 0) == 0 {
 		return errors.New("apCallSaveAllSelectedTitlesToMkv rejected request")
 	}
-	return c.pumpUntilLeaveJobMode(ctx)
+	if err := c.pumpUntilLeaveJobMode(ctx); err != nil {
+		return err
+	}
+	if errs := c.JobErrors(); len(errs) > 0 {
+		return fmt.Errorf("makemkv export reported errors: %s", strings.Join(errs, "; "))
+	}
+	return nil
 }
 
 // CancelAllJobs requests cancellation of active backend tasks via apCallCancelAllJobs (5).
@@ -1104,7 +1174,7 @@ func (c *Client) CancelAllJobs(ctx context.Context) error {
 }
 
 // Close gracefully signals the backend to exit via apCallSignalExit, closes stdin,
-// waits or kills the subprocess, and closes its streams.
+// waits or kills the subprocess, and restores any active DateOverride.
 func (c *Client) Close() error {
 	var closeErr error
 	c.closeOnce.Do(func() {
@@ -1157,7 +1227,9 @@ func (c *Client) closeInternal(graceful bool) error {
 	if c.stdout != nil {
 		_ = c.stdout.Close()
 	}
-
+	if c.releaseDate != nil {
+		c.releaseDate()
+	}
 	return firstErr
 }
 
@@ -1167,13 +1239,14 @@ func (c *Client) pumpUntilLeaveJobMode(ctx context.Context) error {
 	}
 
 	cancelAndDrain := func() error {
+		// Share one cleanup budget so a slow cancel doesn't also get a full
+		// drain timeout before the session is closed.
 		cancelCtx, cancelTimeout := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancelTimeout()
 		_ = c.CancelAllJobs(cancelCtx)
-		cancelTimeout()
 
-		drainDeadline := time.Now().Add(5 * time.Second)
-		for !c.hasLeftJobMode() && time.Now().Before(drainDeadline) {
-			drainCtx, drainCancel := context.WithTimeout(context.Background(), 2*time.Second)
+		for !c.hasLeftJobMode() && cancelCtx.Err() == nil {
+			drainCtx, drainCancel := context.WithTimeout(cancelCtx, 2*time.Second)
 			_, _, drainErr := c.ExecCmd(drainCtx, CmdCallOnIdle, nil, nil)
 			drainCancel()
 			if drainErr != nil || c.hasLeftJobMode() {
@@ -1192,7 +1265,13 @@ func (c *Client) pumpUntilLeaveJobMode(ctx context.Context) error {
 			return cancelAndDrain()
 		}
 
-		idleCtx, cancel := context.WithTimeout(context.Background(), SemTimeout)
+		// Finish an in-flight reply before sending CancelAllJobs on user stop,
+		// but don't let a stalled poll extend the disc scan deadline.
+		idleTimeout := SemTimeout
+		if deadline, ok := ctx.Deadline(); ok {
+			idleTimeout = min(idleTimeout, time.Until(deadline))
+		}
+		idleCtx, cancel := context.WithTimeout(context.Background(), idleTimeout)
 		_, _, err := c.ExecCmd(idleCtx, CmdCallOnIdle, nil, nil)
 		cancel()
 		if err != nil {
@@ -1217,7 +1296,53 @@ func (c *Client) resetJobState() {
 	c.stateMu.Lock()
 	c.inJobMode = false
 	c.leaveJobSeen = false
+	c.uiErrors = nil
+	c.saveSummaryFailed = false
 	c.stateMu.Unlock()
+}
+
+// JobErrors returns MakeMKV UI error messages captured during the most recent job.
+func (c *Client) JobErrors() []string {
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	return slices.Clone(c.uiErrors)
+}
+
+func (c *Client) recordJobError(text string, saveFailed bool) {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return
+	}
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	if saveFailed {
+		c.saveSummaryFailed = true
+	}
+	if !slices.Contains(c.uiErrors, trimmed) {
+		c.uiErrors = append(c.uiErrors, trimmed)
+	}
+}
+
+var failedSummaryPattern = regexp.MustCompile(`saved,\s*[1-9]\d*\s+failed`)
+
+func isFatalSaveSummary(text string) bool {
+	lower := strings.ToLower(strings.TrimSpace(text))
+	return strings.Contains(lower, "0 titles saved") ||
+		strings.Contains(lower, "failed to save title") ||
+		failedSummaryPattern.MatchString(lower)
+}
+
+func isFatalMakeMKVMessage(text string) bool {
+	lower := strings.ToLower(strings.TrimSpace(text))
+	if lower == "" {
+		return false
+	}
+	if strings.Contains(lower, "failed to open disc") ||
+		strings.Contains(lower, "application version is too old") ||
+		strings.Contains(lower, "evaluation period has expired") {
+		return true
+	}
+	return isFatalSaveSummary(lower)
 }
 
 func (c *Client) hasLeftJobMode() bool {
@@ -1273,18 +1398,6 @@ func (c *Client) abortTransport() {
 	if c.stdout != nil {
 		_ = c.stdout.Close()
 	}
-}
-
-func withEnvVar(environ []string, key, value string) []string {
-	prefix := key + "="
-	out := make([]string, 0, len(environ)+1)
-	for _, entry := range environ {
-		if strings.HasPrefix(entry, prefix) {
-			continue
-		}
-		out = append(out, entry)
-	}
-	return append(out, prefix+value)
 }
 
 func argAt(args []uint32, idx int) uint32 {

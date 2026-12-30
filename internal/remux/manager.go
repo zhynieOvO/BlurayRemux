@@ -1,6 +1,7 @@
 package remux
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -8,9 +9,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
+
+	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 )
 
+var maxTaskLogBytes = 2 << 20
+
 var ErrTaskAlreadyRunning = errors.New("task already running")
+var ErrResolveInProgress = errors.New("source resolve already in progress")
 var ErrTaskNotFound = errors.New("task not found")
 var ErrManagerClosed = errors.New("manager is closed")
 
@@ -28,19 +35,27 @@ type Task struct {
 }
 
 type StartRequest struct {
-	SourceID              string
-	SourceType            string
-	SourceLeaseGeneration uint64
-	SourceName            string
-	OutputName            string
-	OutputPath            string
-	PlaylistName          string
-	PayloadJSON           string
+	SourceID     string
+	SourceType   string
+	SourceName   string
+	OutputName   string
+	OutputPath   string
+	PlaylistName string
+	Draft        *Draft
+}
+
+type CurrentSnapshot struct {
+	Job           *Task  `json:"job"`
+	LogChunk      string `json:"logChunk"`
+	NextLogOffset int    `json:"nextLogOffset"`
+	LogReset      bool   `json:"logReset"`
 }
 
 type taskState struct {
 	task          Task
-	log           string
+	log           bytes.Buffer
+	logBaseOffset int
+	logTotalBytes int
 	cancel        context.CancelFunc
 	stopRequested bool
 }
@@ -49,6 +64,7 @@ type Manager struct {
 	mu                    sync.RWMutex
 	current               *taskState
 	latest                *taskState
+	resolving             bool
 	executor              *JobRunner
 	ctx                   context.Context
 	cancel                context.CancelFunc
@@ -81,6 +97,52 @@ func (m *Manager) SetOnTaskFinished(fn func(StartRequest, Task)) {
 	m.onTaskFinished = fn
 }
 
+func (m *Manager) SetMakeMKVExpireDate(expireDate *time.Time) {
+	if m == nil || m.executor == nil {
+		return
+	}
+	m.executor.makeMKVDateOverride = makemkv.NewCommandDateOverride(expireDate)
+}
+
+// MakeMKVExpireDate returns the effective expiration date configured on the job executor.
+func (m *Manager) MakeMKVExpireDate() *time.Time {
+	if m == nil || m.executor == nil {
+		return nil
+	}
+	return m.executor.makeMKVDateOverride.ExpireDate()
+}
+
+// BeginResolve acquires the exclusive MakeMKV operation slot for source resolution.
+// It rejects concurrent resolves or resolves started while a remux task is running.
+func (m *Manager) BeginResolve() (func(), error) {
+	if m == nil {
+		return func() {}, nil
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if m.closed {
+		return nil, ErrManagerClosed
+	}
+	if m.current != nil {
+		return nil, ErrTaskAlreadyRunning
+	}
+	if m.resolving {
+		return nil, ErrResolveInProgress
+	}
+
+	m.resolving = true
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			m.mu.Lock()
+			m.resolving = false
+			m.mu.Unlock()
+		})
+	}, nil
+}
+
 func (m *Manager) Start(req StartRequest) (Task, error) {
 	if m == nil {
 		return Task{}, ErrTaskNotFound
@@ -94,6 +156,10 @@ func (m *Manager) Start(req StartRequest) (Task, error) {
 	if m.current != nil {
 		m.mu.Unlock()
 		return Task{}, ErrTaskAlreadyRunning
+	}
+	if m.resolving {
+		m.mu.Unlock()
+		return Task{}, ErrResolveInProgress
 	}
 
 	id, err := generateTaskID()
@@ -121,9 +187,9 @@ func (m *Manager) Start(req StartRequest) (Task, error) {
 	taskCtx, taskCancel := context.WithCancel(m.ctx)
 	state := &taskState{
 		task:   task,
-		log:    logLine("remux started"),
 		cancel: taskCancel,
 	}
+	appendTaskLogLocked(state, logLine("remux started"))
 	m.current = state
 	m.latest = state
 	m.wg.Add(1)
@@ -184,12 +250,60 @@ func (m *Manager) CurrentLog() (string, error) {
 	defer m.mu.RUnlock()
 
 	if m.current != nil {
-		return m.current.log, nil
+		return m.current.log.String(), nil
 	}
 	if m.latest != nil {
-		return m.latest.log, nil
+		return m.latest.log.String(), nil
 	}
 	return "", ErrTaskNotFound
+}
+
+func (m *Manager) CurrentSnapshot(logJobID string, logOffset int) (CurrentSnapshot, error) {
+	if m == nil {
+		return CurrentSnapshot{}, ErrTaskNotFound
+	}
+
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	state := m.current
+	if state == nil {
+		state = m.latest
+	}
+	if state == nil {
+		return CurrentSnapshot{
+			Job:           nil,
+			LogChunk:      "",
+			NextLogOffset: 0,
+			LogReset:      true,
+		}, nil
+	}
+
+	taskCopy := state.task
+	buf := state.log.Bytes()
+	baseOffset := state.logBaseOffset
+	totalBytes := state.logTotalBytes
+
+	if logOffset <= 0 || (logJobID != "" && logJobID != taskCopy.ID) || logOffset < baseOffset || logOffset > totalBytes {
+		return CurrentSnapshot{
+			Job:           &taskCopy,
+			LogChunk:      string(buf),
+			NextLogOffset: totalBytes,
+			LogReset:      true,
+		}, nil
+	}
+
+	startIdx := logOffset - baseOffset
+	for startIdx > 0 && startIdx < len(buf) && !utf8.RuneStart(buf[startIdx]) {
+		startIdx--
+	}
+
+	return CurrentSnapshot{
+		Job:           &taskCopy,
+		LogChunk:      string(buf[startIdx:]),
+		NextLogOffset: totalBytes,
+		LogReset:      false,
+	}, nil
 }
 
 func (m *Manager) execute(ctx context.Context, state *taskState, req StartRequest) {
@@ -231,13 +345,13 @@ func (m *Manager) finishExecution(state *taskState, req StartRequest, ctx contex
 	case canceled:
 		message = "remux canceled"
 		status = "failed"
-		state.log += logLine(message)
+		appendTaskLogLocked(state, logLine(message))
 	case err != nil:
-		state.log += logLine(message)
+		appendTaskLogLocked(state, logLine(message))
 	default:
 		status = "succeeded"
 		state.task.ProgressPercent = 100
-		state.log += logLine("completed")
+		appendTaskLogLocked(state, logLine("completed"))
 	}
 	state.task.Status = status
 	state.task.Message = strings.TrimSpace(message)
@@ -282,11 +396,40 @@ func (m *Manager) appendLog(state *taskState, content string) {
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if state.log == "" {
-		state.log = content
+	appendTaskLogLocked(state, content)
+}
+
+func appendTaskLogLocked(state *taskState, content string) {
+	if state == nil || content == "" {
 		return
 	}
-	state.log += content
+	state.log.WriteString(content)
+	state.logTotalBytes += len(content)
+	trimTaskLogLocked(state)
+}
+
+func trimTaskLogLocked(state *taskState) {
+	limit := maxTaskLogBytes
+	if limit <= 0 || state.log.Len() <= limit {
+		return
+	}
+	data := state.log.Bytes()
+	excess := len(data) - limit
+	cut := excess
+	if nl := bytes.IndexByte(data[cut:], '\n'); nl >= 0 && cut+nl+1 < len(data) {
+		cut += nl + 1
+	} else {
+		for cut < len(data) && !utf8.RuneStart(data[cut]) {
+			cut++
+		}
+	}
+	if cut > len(data) {
+		cut = len(data)
+	}
+	remaining := append([]byte(nil), data[cut:]...)
+	state.log.Reset()
+	state.log.Write(remaining)
+	state.logBaseOffset += cut
 }
 
 func (m *Manager) updateCommandPreview(preview string) {

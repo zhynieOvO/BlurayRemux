@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -16,10 +18,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf16"
 
+	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 	"github.com/guowanghushifu/mkv-maker/internal/media/makemkv/guiserver"
-	"github.com/guowanghushifu/mkv-maker/internal/remux"
 )
 
 const (
@@ -141,10 +144,13 @@ func runInspectorGuiserverHelper(args []string) int {
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, []uint32{1}, nil)
 
 		case guiserver.CmdCallSetSettingInt:
-			if helperArgAt(inArgs, 0) == guiserver.SettingAppExpertMode {
+			switch helperArgAt(inArgs, 0) {
+			case guiserver.SettingAppExpertMode:
 				rec.ExpertMode = int32(helperArgAt(inArgs, 1))
 				rec.ExpertModeSet = true
 				rec.CallOrder = append(rec.CallOrder, "SetExpertMode")
+			case guiserver.SettingDvdMinimumTitleLength:
+				rec.CallOrder = append(rec.CallOrder, fmt.Sprintf("MinimumTitleLength=%d", helperArgAt(inArgs, 1)))
 			}
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
 
@@ -175,11 +181,27 @@ func runInspectorGuiserverHelper(args []string) int {
 
 		case guiserver.CmdCallOnIdle:
 			if jobPhase == "open" {
+				if scenario == "stalled_disc" {
+					if !helperCallback(guiserver.CmdBackReportUiMessage, []uint32{1, guiserver.UIMsgBoxOK}, guiserver.EncodeCStr("Reading 00621.m2ts"), scratch) {
+						return 5
+					}
+					jobPhase = "stalled"
+					_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
+					continue
+				}
 				if !emitHelperTitleTree(titles, scratch) || !helperCallback(guiserver.CmdBackLeaveJobMode, nil, nil, scratch) {
 					return 5
 				}
 				jobPhase = ""
 			}
+			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
+
+		case guiserver.CmdCallCancelAllJobs:
+			rec.CallOrder = append(rec.CallOrder, "CancelAllJobs")
+			if !helperCallback(guiserver.CmdBackLeaveJobMode, nil, nil, scratch) {
+				return 5
+			}
+			jobPhase = ""
 			_ = guiserver.SendCmd(os.Stdout, guiserver.CmdReturn, nil, nil)
 
 		case guiserver.CmdCallGetUiItemState:
@@ -210,6 +232,47 @@ type helperItem struct {
 }
 
 func buildHelperTitles(scenario string) []helperItem {
+	if scenario == "dv_p7_fel" || scenario == "dv_p7_mel" {
+		codecLong := "MpegH HEVC Main10@L5.1 (dvhe.07.06 BL+FEL+RPU)"
+		if scenario == "dv_p7_mel" {
+			codecLong = "MpegH HEVC Main10@L5.1 (dvhe.07.06 BL+MEL+RPU)"
+		}
+		return []helperItem{
+			{
+				Handle:   0x1000,
+				CodeType: 6200,
+				Attrs: map[uint32]string{
+					guiserver.AttrSourceFileName: "00801.mpls",
+				},
+				Tracks: []helperItem{
+					{
+						Handle:   0x2000,
+						CodeType: 6201,
+						Attrs: map[uint32]string{
+							guiserver.AttrCodecId:    "V_MPEGH/ISO/HEVC",
+							guiserver.AttrCodecShort: "MpegH",
+							guiserver.AttrCodecLong:  codecLong,
+							guiserver.AttrVideoSize:  "3840x2160",
+						},
+					},
+					{
+						Handle:   0x2001,
+						CodeType: 6202,
+						Attrs: map[uint32]string{
+							guiserver.AttrLangCode:               "eng",
+							guiserver.AttrLangName:               "English",
+							guiserver.AttrCodecId:                "A_TRUEHD",
+							guiserver.AttrCodecShort:             "TrueHD",
+							guiserver.AttrAudioChannelsCount:     "8",
+							guiserver.AttrAudioChannelLayoutName: "7.1",
+							guiserver.AttrTreeInfo:               "TrueHD Surround 7.1 English",
+						},
+					},
+				},
+			},
+		}
+	}
+
 	if scenario == "no_usable_tracks" {
 		return []helperItem{
 			{
@@ -321,6 +384,7 @@ func buildHelperTitles(scenario string) []helperItem {
 			},
 			{
 				Handle:   0x2404,
+				Disabled: true,
 				CodeType: 6202,
 				Attrs: map[uint32]string{
 					guiserver.AttrLangCode:               "chi",
@@ -531,6 +595,113 @@ func readHelperRecord(t *testing.T, path string) inspectorHelperRecord {
 	return rec
 }
 
+func TestMakeMKVPlaylistInspectorAppliesDateOverrideToGuiserverCommand(t *testing.T) {
+	root := t.TempDir()
+	discRoot := filepath.Join(root, "Disc")
+	indexPath := createTestBDMVDisc(t, discRoot)
+	recordPath := filepath.Join(root, "record.json")
+
+	t.Setenv(envWantInspectorGuiserverHelper, "1")
+	t.Setenv(envInspectorHelperRecord, recordPath)
+
+	expireDate := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
+	override := makemkv.NewCommandDateOverride(&expireDate).
+		WithNow(func() time.Time {
+			return time.Date(2026, 4, 12, 10, 20, 30, 0, time.UTC)
+		}).
+		WithSince(func(time.Time) time.Duration { return 1 * time.Second }).
+		WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) })
+
+	var calls []time.Time
+	override = override.WithSetSystemDate(func(_ context.Context, target time.Time) error {
+		calls = append(calls, target)
+		return nil
+	})
+
+	inspector := MakeMKVPlaylistInspector{
+		Binary:       os.Args[0],
+		dateOverride: override,
+	}
+	inspection, err := inspector.Inspect(context.Background(), filepath.Join(discRoot, "BDMV"), "00801.MPLS")
+	if err != nil {
+		t.Fatalf("Inspect returned error: %v", err)
+	}
+	if inspection.TitleID != 4 {
+		t.Fatalf("expected title id 4, got %d", inspection.TitleID)
+	}
+	if len(calls) != 2 {
+		t.Fatalf("expected rollback and restore around guiserver session, got %d date changes", len(calls))
+	}
+
+	rec := readHelperRecord(t, recordPath)
+	if rec.OpenFilePath != indexPath || !rec.GracefulExit {
+		t.Fatalf("unexpected helper record: %+v", rec)
+	}
+}
+
+func TestMakeMKVPlaylistInspectorSkipsDateOverrideWhenExpireDateIsNil(t *testing.T) {
+	root := t.TempDir()
+	discRoot := filepath.Join(root, "Disc")
+	createTestBDMVDisc(t, discRoot)
+
+	t.Setenv(envWantInspectorGuiserverHelper, "1")
+
+	nowCalled := false
+	setDateCalled := false
+	override := makemkv.NewCommandDateOverride(nil).
+		WithNow(func() time.Time {
+			nowCalled = true
+			return time.Now()
+		}).
+		WithAfter(func(time.Duration) <-chan time.Time {
+			t.Fatal("did not expect restore timer when expireDate is nil")
+			return nil
+		}).
+		WithSetSystemDate(func(_ context.Context, _ time.Time) error {
+			setDateCalled = true
+			return nil
+		})
+
+	inspector := MakeMKVPlaylistInspector{
+		Binary:       os.Args[0],
+		dateOverride: override,
+	}
+	inspection, err := inspector.Inspect(context.Background(), filepath.Join(discRoot, "BDMV"), "00801.MPLS")
+	if err != nil {
+		t.Fatalf("Inspect returned error: %v", err)
+	}
+	if inspection.TitleID != 4 {
+		t.Fatalf("expected title id 4, got %d", inspection.TitleID)
+	}
+	if nowCalled {
+		t.Fatal("did not expect date comparison when expireDate is nil")
+	}
+	if setDateCalled {
+		t.Fatal("did not expect system date adjustment when expireDate is nil")
+	}
+}
+
+func TestMakeMKVPlaylistInspectorUsesExpireDateFieldWhenDateOverrideUnset(t *testing.T) {
+	root := t.TempDir()
+	discRoot := filepath.Join(root, "Disc")
+	createTestBDMVDisc(t, discRoot)
+
+	t.Setenv(envWantInspectorGuiserverHelper, "1")
+
+	futureExpire := time.Now().AddDate(5, 0, 0)
+	inspector := MakeMKVPlaylistInspector{
+		Binary:     os.Args[0],
+		ExpireDate: &futureExpire,
+	}
+	inspection, err := inspector.Inspect(context.Background(), discRoot, "00801.MPLS")
+	if err != nil {
+		t.Fatalf("Inspect returned error: %v", err)
+	}
+	if inspection.TitleID != 4 {
+		t.Fatalf("expected title id 4, got %d", inspection.TitleID)
+	}
+}
+
 func TestMakeMKVPlaylistInspectorConfiguresHomeDirExpertModeProfilesAndOpenPaths(t *testing.T) {
 	t.Run("default homedir, primary profile, and BDMV root open path", func(t *testing.T) {
 		root := t.TempDir()
@@ -563,7 +734,7 @@ func TestMakeMKVPlaylistInspectorConfiguresHomeDirExpertModeProfilesAndOpenPaths
 		if strings.HasPrefix(strings.ToLower(rec.OpenFilePath), "file:") {
 			t.Fatalf("expected raw path without file: prefix, got %q", rec.OpenFilePath)
 		}
-		wantOrder := []string{"SetExpertMode", "OpenFile", "SetProfile", "SignalExit"}
+		wantOrder := []string{"SetExpertMode", "MinimumTitleLength=120", "OpenFile", "SetProfile", "SignalExit"}
 		if !reflect.DeepEqual(rec.CallOrder, wantOrder) {
 			t.Fatalf("call order = %v, want %v", rec.CallOrder, wantOrder)
 		}
@@ -654,6 +825,9 @@ func TestMakeMKVPlaylistInspectorFiltersCoreAudioForcedSubtitlesAndMapsInspectio
 	if inspection.PlaylistName != "00801.MPLS" {
 		t.Fatalf("PlaylistName = %q, want %q", inspection.PlaylistName, "00801.MPLS")
 	}
+	if inspection.AngleCount != 1 {
+		t.Fatalf("AngleCount = %d, want 1", inspection.AngleCount)
+	}
 
 	wantAudio := []resolveTrack{
 		{
@@ -711,62 +885,39 @@ func TestMakeMKVPlaylistInspectorFiltersCoreAudioForcedSubtitlesAndMapsInspectio
 	if !reflect.DeepEqual(inspection.Subtitles, wantSubtitles) {
 		t.Fatalf("Subtitles mismatch:\ngot:  %+v\nwant: %+v", inspection.Subtitles, wantSubtitles)
 	}
+}
 
-	wantCache := remux.MakeMKVTitleCache{
-		PlaylistName: "00801.MPLS",
-		TitleID:      4,
-		Audio: []remux.AudioTrack{
-			{
-				ID:          "A1",
-				SourceIndex: 0,
-				Name:        "TrueHD Surround 7.1 English",
-				Language:    "eng",
-				CodecLabel:  "TrueHD.7.1",
-				Default:     true,
-				Selected:    true,
-			},
-			{
-				ID:          "A2",
-				SourceIndex: 1,
-				Name:        "DTS-HD MA 7.1 Chinese",
-				Language:    "chi",
-				CodecLabel:  "DTS-HD.MA.7.1",
-				Default:     false,
-				Selected:    true,
-			},
-			{
-				ID:          "A3",
-				SourceIndex: 2,
-				Name:        "Director Commentary",
-				Language:    "eng",
-				CodecLabel:  "DD.2.0",
-				Default:     false,
-				Selected:    true,
-			},
-		},
-		Subtitles: []remux.SubtitleTrack{
-			{
-				ID:          "S1",
-				SourceIndex: 0,
-				Name:        "Chinese",
-				Language:    "chi",
-				Default:     true,
-				Selected:    true,
-				Forced:      true,
-			},
-			{
-				ID:          "S2",
-				SourceIndex: 1,
-				Name:        "English",
-				Language:    "eng",
-				Default:     false,
-				Selected:    true,
-				Forced:      false,
-			},
-		},
+func TestResolveStalledDiscTimesOutLogsAndReleasesGate(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "Movie.iso"), nil, 0o644); err != nil {
+		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(inspection.Cache, wantCache) {
-		t.Fatalf("Cache mismatch:\ngot:  %+v\nwant: %+v", inspection.Cache, wantCache)
+	t.Setenv(envWantInspectorGuiserverHelper, "1")
+	t.Setenv(envInspectorHelperScenario, "stalled_disc")
+	var logs bytes.Buffer
+	defer captureStandardLogger(&logs)()
+	h := NewSourcesHandler(root, "/remux", nil, MakeMKVPlaylistInspector{Binary: os.Args[0]})
+	resolve := func(ctx context.Context) *httptest.ResponseRecorder {
+		body := `{"sourceId":"Movie.iso","rawText":"PLAYLIST REPORT:\nName: 00801.MPLS"}`
+		req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/sources/resolve", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.Resolve(w, req)
+		return w
+	}
+
+	// The helper answers every OnIdle but never finishes opening the disc.
+	ctx, cancel := context.WithTimeout(t.Context(), 500*time.Millisecond)
+	defer cancel()
+	assertHandlerJSONError(t, resolve(ctx), http.StatusGatewayTimeout, "playlist_inspect_timeout")
+	for _, text := range []string{"minimum title length 120s", "Reading 00621.m2ts", "context deadline exceeded"} {
+		if !strings.Contains(logs.String(), text) {
+			t.Fatalf("missing %q in scan log: %s", text, logs.String())
+		}
+	}
+	t.Setenv(envInspectorHelperScenario, "")
+	if w := resolve(t.Context()); w.Code != http.StatusOK {
+		t.Fatalf("second resolve after timeout: %d %s", w.Code, w.Body.String())
 	}
 }
 
@@ -819,4 +970,68 @@ func TestMakeMKVPlaylistInspectorErrors(t *testing.T) {
 		}
 	})
 
+	t.Run("date override restored when OpenFile fails", func(t *testing.T) {
+		root := t.TempDir()
+		discRoot := filepath.Join(root, "Disc")
+		createTestBDMVDisc(t, discRoot)
+
+		t.Setenv(envWantInspectorGuiserverHelper, "1")
+		t.Setenv(envInspectorHelperScenario, "reject_open")
+
+		expireDate := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
+		var calls []time.Time
+		override := makemkv.NewCommandDateOverride(&expireDate).
+			WithNow(func() time.Time { return time.Date(2026, 4, 12, 10, 20, 30, 0, time.UTC) }).
+			WithSince(func(time.Time) time.Duration { return time.Second }).
+			WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) }).
+			WithSetSystemDate(func(_ context.Context, target time.Time) error {
+				calls = append(calls, target)
+				return nil
+			})
+
+		inspector := MakeMKVPlaylistInspector{
+			Binary:       os.Args[0],
+			dateOverride: override,
+		}
+		if _, err := inspector.Inspect(context.Background(), discRoot, "00801.MPLS"); err == nil {
+			t.Fatal("expected OpenFile rejection error")
+		}
+		if len(calls) != 2 {
+			t.Fatalf("expected DateOverride rollback + restore on OpenFile error, got %d calls", len(calls))
+		}
+	})
+}
+
+func TestMakeMKVPlaylistInspectorExtractsDolbyVisionProfileLayers(t *testing.T) {
+	cases := []struct {
+		name        string
+		scenario    string
+		wantProfile string
+	}{
+		{name: "P7 FEL", scenario: "dv_p7_fel", wantProfile: "P7 FEL"},
+		{name: "P7 MEL", scenario: "dv_p7_mel", wantProfile: "P7 MEL"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			discRoot := filepath.Join(root, "Disc")
+			createTestBDMVDisc(t, discRoot)
+
+			t.Setenv(envWantInspectorGuiserverHelper, "1")
+			t.Setenv(envInspectorHelperScenario, tc.scenario)
+
+			inspector := MakeMKVPlaylistInspector{Binary: os.Args[0]}
+			inspection, err := inspector.Inspect(context.Background(), discRoot, "00801.MPLS")
+			if err != nil {
+				t.Fatalf("Inspect returned error: %v", err)
+			}
+			if !inspection.Video.DolbyVision || inspection.Video.DVProfile != tc.wantProfile {
+				t.Fatalf("Video = %+v, want DolbyVision=true DVProfile=%q", inspection.Video, tc.wantProfile)
+			}
+			if inspection.Video.Codec != "HEVC" || inspection.Video.Resolution != "2160p" {
+				t.Fatalf("unexpected Video Codec/Resolution: %+v", inspection.Video)
+			}
+		})
+	}
 }

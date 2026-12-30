@@ -1,18 +1,13 @@
 import type {
+  CreateJobRequest,
+  CurrentJobSnapshot,
   Draft,
-  DraftTrack,
   Job,
   ParsedBDInfo,
+  ResolveWarning,
+  SessionInfo,
   SourceEntry,
 } from './types';
-
-type SubmitJobRequest = {
-  source: SourceEntry;
-  bdinfo: ParsedBDInfo;
-  draft: Draft;
-  outputFilename: string;
-  outputPath: string;
-};
 
 export class UnauthorizedError extends Error {
   constructor() {
@@ -21,93 +16,28 @@ export class UnauthorizedError extends Error {
   }
 }
 
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  path?: string;
+
+  constructor(message: string, status: number, code?: string, path?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.path = path;
+  }
+}
+
 type APIErrorBody = {
   message?: string;
   error?: {
+    code?: string;
     message?: string;
+    path?: string;
   } | string;
 };
-
-function normalizeCodecLabel(value: string): string {
-  return value
-    .replace(/[\[\]]/g, ' ')
-    .replace(/_/g, '.')
-    .replace(/\s+/g, '.')
-    .replace(/[^A-Za-z0-9().+-]/g, '')
-    .replace(/\.+/g, '.')
-    .replace(/^\.+|\.+$/g, '');
-}
-
-
-function sanitizeFilename(name: string): string {
-  return name
-    .replace(/[\s_]+/g, '.')
-    .replace(/[^\p{L}\p{N}().+-]/gu, '')
-    .replace(/\.+/g, '.')
-    .replace(/^\.+|\.+$/g, '');
-}
-
-export function buildHDRLabel(hdrType: string | undefined, dvMergeEnabled: boolean | undefined): string {
-  const formats = (hdrType || '').replace(/\b(?:dolby\s*vision|dovi|dv)\b/gi, 'DV')
-    .split(/[./]/).map((format) => format.trim()).filter(Boolean);
-  const hasDV = dvMergeEnabled || formats.includes('DV');
-  return [hasDV ? 'DV' : '', ...formats.filter((format) => format !== 'DV')].filter(Boolean).join('.');
-}
-
-export function buildFilenamePreview(draft: Draft, fallbackTitle: string): string {
-  const original = (draft.title || fallbackTitle || 'Untitled').trim().replace(/_/g, '.');
-  const title = /\bBluRay\b/i.test(original) ? original.replace(/-[@\p{L}\p{N}]{3,}$/u, '') : original;
-  const year = /[ .]((?:18|19|20)\d{2})(?=[ .]|$)/.exec(title);
-  const beforeYear = year ? title.slice(0, year.index).replace(/^[ .-]+|[ .-]+$/g, '') : '';
-  const uhd = /\b(?:ULTRAHD|UHD)\b/i.test(title) ? 'UHD' : '';
-  const name = (beforeYear || title).replace(/\b(?:ULTRAHD|UHD)\b/gi, '').replace(/^[ .-]+|[ .-]+$/g, '');
-  const resolution = (draft.video.resolution || '').trim();
-  const videoCodec = (draft.video.codec || '').trim();
-  const hdr = buildHDRLabel(draft.video.hdrType, draft.dvMergeEnabled);
-  const defaultAudio =
-    draft.audio.find((track) => track.selected && track.default) ||
-    draft.audio.find((track) => track.selected);
-  const defaultAudioCodec = (defaultAudio?.codecLabel || 'UnknownAudio').trim() || 'UnknownAudio';
-
-  const parts = [name, beforeYear && year?.[1], uhd, 'BluRay', 'Remux', hdr, resolution, videoCodec, defaultAudioCodec];
-  return `${sanitizeFilename(parts.filter(Boolean).join('.'))}.mkv`;
-}
-
-function makeTrack(idPrefix: string, name: string, index: number, isDefault: boolean): DraftTrack {
-  return {
-    id: `${idPrefix}${index + 1}`,
-    sourceIndex: index,
-    name,
-    language: 'eng',
-    codecLabel: normalizeCodecLabel(name),
-    selected: true,
-    default: isDefault,
-  };
-}
-
-async function requestJSON<T>(url: string, init?: RequestInit, token?: string): Promise<T> {
-  void token;
-  const headers = new Headers(init?.headers);
-  headers.set('Content-Type', 'application/json');
-
-  const response = await fetch(url, {
-    ...init,
-    headers,
-  });
-
-  if (response.status === 401) {
-    throw new UnauthorizedError();
-  }
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
-  }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return (await response.json()) as T;
-}
 
 function messageFromErrorBody(body: unknown): string | null {
   if (!body || typeof body !== 'object') {
@@ -132,165 +62,142 @@ function messageFromErrorBody(body: unknown): string | null {
   return null;
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
+function parseErrorDetails(
+  body: unknown,
+  fallbackMessage: string
+): { message: string; code?: string; path?: string } {
+  if (!body || typeof body !== 'object') {
+    return { message: fallbackMessage };
+  }
+
+  const candidate = body as APIErrorBody;
+  if (candidate.error && typeof candidate.error === 'object') {
+    const code = typeof candidate.error.code === 'string' && candidate.error.code.trim()
+      ? candidate.error.code.trim()
+      : undefined;
+    const path = typeof candidate.error.path === 'string' && candidate.error.path.trim()
+      ? candidate.error.path.trim()
+      : undefined;
+    const msg = typeof candidate.error.message === 'string' && candidate.error.message.trim()
+      ? candidate.error.message.trim()
+      : fallbackMessage;
+    return { message: msg, code, path };
+  }
+
+  return {
+    message: messageFromErrorBody(body) || fallbackMessage,
+  };
+}
+
+async function readApiError(response: Response): Promise<ApiError> {
+  const fallback = `Request failed with status ${response.status}`;
   const raw = (await response.text()).trim();
   if (!raw) {
-    return `Request failed with status ${response.status}`;
+    return new ApiError(fallback, response.status);
   }
 
   try {
     const parsed = JSON.parse(raw) as unknown;
-    const message = messageFromErrorBody(parsed);
-    if (message) {
-      return message;
+    const details = parseErrorDetails(parsed, fallback);
+    if (details.message !== fallback || details.code || details.path) {
+      return new ApiError(details.message, response.status, details.code, details.path);
     }
   } catch {
     // Fall through to the plain-text response body.
   }
 
-  return raw;
+  return new ApiError(raw, response.status);
 }
 
-function normalizeJob(partial: Partial<Job>): Job {
-  return {
-    id: partial.id || `job-${Date.now()}`,
-    sourceName: partial.sourceName || 'Unknown Source',
-    outputName: partial.outputName || 'pending.mkv',
-    outputPath: partial.outputPath || '/output/pending.mkv',
-    playlistName: partial.playlistName || 'unknown',
-    createdAt: partial.createdAt || new Date().toISOString(),
-    status: partial.status || 'running',
-    progressPercent: partial.progressPercent,
-    commandPreview: partial.commandPreview,
-    message: partial.message,
-  };
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const headers = new Headers(options?.headers);
+  if (options?.body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const response = await fetch(url, {
+    ...options,
+    credentials: 'same-origin',
+    headers,
+  });
+
+  if (response.status === 401) {
+    throw new UnauthorizedError();
+  }
+  if (!response.ok) {
+    throw await readApiError(response);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  const text = await response.text();
+  if (!text.trim()) {
+    return undefined as T;
+  }
+  return JSON.parse(text) as T;
 }
 
 export function createApiClient(basePath = '/api') {
   return {
-    async login(password: string): Promise<{ token: string }> {
-      await requestJSON<void>(`${basePath}/login`, {
+    async login(password: string): Promise<SessionInfo> {
+      return await request<SessionInfo>(`${basePath}/login`, {
         method: 'POST',
         body: JSON.stringify({ password }),
       });
-      return { token: 'session' };
     },
 
-    async scanSources(token?: string): Promise<SourceEntry[]> {
-      return await requestJSON<SourceEntry[]>(`${basePath}/sources/scan`, { method: 'POST' }, token);
+    async getSession(): Promise<SessionInfo> {
+      return await request<SessionInfo>(`${basePath}/session`, {
+        method: 'GET',
+      });
     },
 
-    async parseBDInfo(rawText: string, token?: string): Promise<ParsedBDInfo> {
-      return await requestJSON<ParsedBDInfo>(
-        `${basePath}/bdinfo/parse`,
+    async listSources(): Promise<SourceEntry[]> {
+      return await request<SourceEntry[]>(`${basePath}/sources`, {
+        method: 'GET',
+      });
+    },
+
+    async resolveSource(
+      sourceId: string,
+      rawText: string
+    ): Promise<{ draft: Draft; bdinfo: ParsedBDInfo; warnings?: ResolveWarning[] }> {
+      return await request<{ draft: Draft; bdinfo: ParsedBDInfo; warnings?: ResolveWarning[] }>(
+        `${basePath}/sources/resolve`,
         {
           method: 'POST',
-          body: JSON.stringify({ rawText }),
-        },
-        token
+          body: JSON.stringify({ sourceId, rawText }),
+        }
       );
     },
 
-    async createDraft(source: SourceEntry, bdinfo: ParsedBDInfo, token?: string): Promise<Draft> {
-      return await requestJSON<Draft>(
-        `${basePath}/sources/${source.id}/resolve`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ sourceId: source.id, bdinfo }),
-        },
-        token
-      );
+    async submitJob(payload: CreateJobRequest): Promise<Job> {
+      return await request<Job>(`${basePath}/jobs`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
     },
 
-    async previewFilename(draft: Draft, fallbackTitle: string, token?: string, bdinfoText?: string): Promise<string> {
-      const response = await requestJSON<{ filename: string }>(
-        `${basePath}/drafts/preview-filename`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            title: draft.title || fallbackTitle,
-            bdinfoText,
-            outputPath: draft.outputDir || '/output',
-            enableDV: Boolean(draft.dvMergeEnabled),
-            video: {
-              name: draft.video.name,
-              resolution: draft.video.resolution,
-              codec: draft.video.codec,
-              hdrType: draft.video.hdrType || '',
-            },
-            audio: draft.audio
-              .filter((track) => track.selected)
-              .map((track) => ({
-                id: track.id,
-                name: track.name,
-                language: track.language,
-                codecLabel: track.codecLabel || '',
-                default: track.default,
-                selected: track.selected,
-              })),
-          }),
-        },
-        token
-      );
-      return response.filename;
+    async currentJob(params?: { logJobId?: string; logOffset?: number }): Promise<CurrentJobSnapshot> {
+      const search = new URLSearchParams();
+      if (params?.logJobId) {
+        search.set('logJobId', params.logJobId);
+      }
+      if (typeof params?.logOffset === 'number') {
+        search.set('logOffset', String(params.logOffset));
+      }
+      const query = search.toString();
+      const url = query ? `${basePath}/jobs/current?${query}` : `${basePath}/jobs/current`;
+      return await request<CurrentJobSnapshot>(url, {
+        method: 'GET',
+      });
     },
 
-    async submitJob(payload: SubmitJobRequest, token?: string): Promise<Job> {
-      return await requestJSON<Job>(
-        `${basePath}/jobs`,
-        {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        },
-        token
-      );
-    },
-
-    async stopCurrentJob(token?: string): Promise<void> {
-      void token;
-      const response = await fetch(`${basePath}/jobs/current/stop`, {
+    async stopCurrentJob(): Promise<void> {
+      await request<void>(`${basePath}/jobs/current/stop`, {
         method: 'POST',
       });
-      if (response.status === 401) {
-        throw new UnauthorizedError();
-      }
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response));
-      }
-    },
-
-    async currentJob(token?: string): Promise<Job | null> {
-      void token;
-      const response = await fetch(`${basePath}/jobs/current`, {
-        method: 'GET',
-      });
-      if (response.status === 401) {
-        throw new UnauthorizedError();
-      }
-      if (response.status === 404) {
-        return null;
-      }
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response));
-      }
-      return normalizeJob((await response.json()) as Partial<Job>);
-    },
-
-    async currentJobLog(token?: string): Promise<string> {
-      void token;
-      const response = await fetch(`${basePath}/jobs/current/log`, {
-        method: 'GET',
-      });
-      if (response.status === 401) {
-        throw new UnauthorizedError();
-      }
-      if (response.status === 404) {
-        return '';
-      }
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response));
-      }
-      return await response.text();
     },
   };
 }

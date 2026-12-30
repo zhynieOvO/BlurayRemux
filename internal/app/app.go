@@ -17,14 +17,16 @@ import (
 	"github.com/guowanghushifu/mkv-maker/internal/http/handlers"
 	"github.com/guowanghushifu/mkv-maker/internal/http/middleware"
 	"github.com/guowanghushifu/mkv-maker/internal/media"
+	"github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 	"github.com/guowanghushifu/mkv-maker/internal/remux"
 )
 
 type App struct {
-	Config       config.Config
-	Handler      http.Handler
-	logFile      *os.File
-	remuxManager *remux.Manager
+	Config            config.Config
+	Handler           http.Handler
+	logFile           *os.File
+	remuxManager      *remux.Manager
+	playlistInspector handlers.MakeMKVPlaylistInspector
 }
 
 func New(cfg config.Config) (*App, error) {
@@ -35,54 +37,56 @@ func New(cfg config.Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(strings.TrimSpace(cfg.AppPassword)) < 12 {
+		log.Printf("WARNING: APP_PASSWORD is shorter than 12 characters; consider using a stronger password")
+	}
 
 	scanner := media.NewScanner()
 
-	cookieAuth := auth.NewCookieAuth(cfg.AppPassword, time.Duration(cfg.SessionMaxAge)*time.Second)
+	cookieAuth := auth.NewCookieAuth(cfg.AppPassword, time.Duration(cfg.SessionMaxAge)*time.Second).WithClock(makemkv.RealNow)
 	authHandler := &handlers.AuthHandler{
 		AppPassword:   cfg.AppPassword,
 		Auth:          cookieAuth,
+		Limiter:       handlers.NewLoginRateLimiter().WithTrustedProxies(cfg.TrustedProxies),
+		OutputDir:     cfg.OutputDir,
 		SessionMaxAge: cfg.SessionMaxAge,
 		SessionSecure: cfg.SessionCookieSecure,
 	}
-	configHandler := &handlers.ConfigHandler{
-		InputDir:  cfg.InputDir,
-		OutputDir: cfg.OutputDir,
+	makeMKVExpireDate := cfg.EffectiveMakeMKVExpireDate()
+	remuxManager := remux.NewManager()
+	remuxManager.SetMakeMKVExpireDate(makeMKVExpireDate)
+	playlistInspector := handlers.MakeMKVPlaylistInspector{
+		InputDir:   cfg.InputDir,
+		ExpireDate: makeMKVExpireDate,
 	}
 	sourcesHandler := handlers.NewSourcesHandler(
 		cfg.InputDir,
 		cfg.OutputDir,
 		scanner,
-		nil,
+		playlistInspector,
 	)
-	bdinfoHandler := handlers.NewBDInfoHandler()
-	draftsHandler := handlers.NewDraftsHandler()
-	remuxManager := remux.NewManager()
+	sourcesHandler.ResolveGate = remuxManager
 	jobsHandler := handlers.NewJobsHandler(remuxManager, cfg.InputDir, cfg.OutputDir, scanner)
 
 	router := httpapi.NewRouter(httpapi.Dependencies{
 		RequireAuth:     middleware.RequireAuth(cookieAuth),
 		Login:           authHandler.Login,
-		Logout:          authHandler.Logout,
-		ConfigGet:       configHandler.Get,
-		SourcesScan:     sourcesHandler.Scan,
+		Session:         authHandler.Session,
 		SourcesList:     sourcesHandler.List,
 		SourcesResolve:  sourcesHandler.Resolve,
-		BDInfoParse:     bdinfoHandler.Parse,
-		DraftsPreview:   draftsHandler.PreviewFilename,
 		JobsCreate:      jobsHandler.Create,
 		JobsCurrent:     jobsHandler.Current,
 		JobsCurrentStop: jobsHandler.StopCurrent,
-		JobsCurrentLog:  jobsHandler.CurrentLog,
 	})
 
-	handler := withFrontend(router, filepath.Join("web", "dist"))
+	handler := middleware.SecurityHeaders(withFrontend(router, filepath.Join("web", "dist")))
 
 	return &App{
-		Config:       cfg,
-		Handler:      handler,
-		logFile:      logFile,
-		remuxManager: remuxManager,
+		Config:            cfg,
+		Handler:           handler,
+		logFile:           logFile,
+		remuxManager:      remuxManager,
+		playlistInspector: playlistInspector,
 	}, nil
 }
 

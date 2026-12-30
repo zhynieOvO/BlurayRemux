@@ -14,6 +14,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	makemkv "github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 )
 
 func TestMain(m *testing.M) {
@@ -361,11 +363,26 @@ func roundTripCallback(cmd uint8, args []uint32, data []byte, scratch []byte) bo
 	return err == nil && replyCmd == CmdClientDone
 }
 
-func TestOpenSubprocessFullSession(t *testing.T) {
+func TestOpenSubprocessFullSessionAndDateOverride(t *testing.T) {
 	homeDir := filepath.Join(t.TempDir(), "config")
 	t.Setenv("GO_WANT_GUISERVER_HELPER", "1")
 	t.Setenv("GO_GUISERVER_SCENARIO", "full_session")
 	t.Setenv("GO_GUISERVER_EXPECT_HOME", homeDir)
+
+	expire := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
+	now := time.Date(2026, 4, 12, 12, 0, 0, 0, time.UTC)
+	var dateMu sync.Mutex
+	var dateCalls []time.Time
+	override := makemkv.NewCommandDateOverride(&expire).
+		WithNow(func() time.Time { return now }).
+		WithSince(func(time.Time) time.Duration { return time.Second }).
+		WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) }).
+		WithSetSystemDate(func(_ context.Context, target time.Time) error {
+			dateMu.Lock()
+			dateCalls = append(dateCalls, target)
+			dateMu.Unlock()
+			return nil
+		})
 
 	var logs []string
 	var progress [][2]int
@@ -374,6 +391,7 @@ func TestOpenSubprocessFullSession(t *testing.T) {
 	client, err := Open(context.Background(), Config{
 		Binary:       os.Args[0],
 		HomeDir:      homeDir,
+		DateOverride: override,
 		IdleInterval: 5 * time.Millisecond,
 		OnLog: func(s string) {
 			logs = append(logs, s)
@@ -389,6 +407,12 @@ func TestOpenSubprocessFullSession(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open error: %v", err)
 	}
+
+	dateMu.Lock()
+	if len(dateCalls) != 1 {
+		t.Fatalf("expected 1 rollback date call on Open, got %d", len(dateCalls))
+	}
+	dateMu.Unlock()
 
 	ctx := context.Background()
 	if err := client.SetSettingInt(ctx, SettingAppExpertMode, 1); err != nil {
@@ -491,6 +515,11 @@ func TestOpenSubprocessFullSession(t *testing.T) {
 	if err := client.Close(); err != nil {
 		t.Fatalf("Close error: %v", err)
 	}
+	dateMu.Lock()
+	if len(dateCalls) != 2 {
+		t.Fatalf("expected DateOverride restore on Close, got %d date changes", len(dateCalls))
+	}
+	dateMu.Unlock()
 }
 
 func TestSubprocessSaveCancelAllJobs(t *testing.T) {
@@ -523,7 +552,7 @@ func TestSubprocessSaveCancelAllJobs(t *testing.T) {
 	}
 }
 
-func TestOpenSubprocessStartupTimeoutAndBadABI(t *testing.T) {
+func TestOpenSubprocessStartupTimeoutAndBadABIRestoreDateOverride(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		scenario string
@@ -536,12 +565,34 @@ func TestOpenSubprocessStartupTimeoutAndBadABI(t *testing.T) {
 			t.Setenv("GO_WANT_GUISERVER_HELPER", "1")
 			t.Setenv("GO_GUISERVER_SCENARIO", tc.scenario)
 
+			expire := time.Date(2026, 4, 11, 0, 0, 0, 0, time.UTC)
+			now := time.Date(2026, 4, 12, 12, 0, 0, 0, time.UTC)
+			var mu sync.Mutex
+			calls := 0
+			override := makemkv.NewCommandDateOverride(&expire).
+				WithNow(func() time.Time { return now }).
+				WithSince(func(time.Time) time.Duration { return time.Second }).
+				WithAfter(func(time.Duration) <-chan time.Time { return make(chan time.Time) }).
+				WithSetSystemDate(func(context.Context, time.Time) error {
+					mu.Lock()
+					calls++
+					mu.Unlock()
+					return nil
+				})
+
 			_, err := Open(context.Background(), Config{
 				Binary:         os.Args[0],
+				DateOverride:   override,
 				StartupTimeout: tc.timeout,
 			})
 			if err == nil {
 				t.Fatalf("expected Open(%s) to fail", tc.name)
+			}
+			mu.Lock()
+			gotCalls := calls
+			mu.Unlock()
+			if gotCalls != 2 {
+				t.Fatalf("expected DateOverride rollback + restore on Open failure, got %d calls", gotCalls)
 			}
 		})
 	}
@@ -752,4 +803,124 @@ func TestClientUpdateAvailableDrives(t *testing.T) {
 	if len(traces) == 0 {
 		t.Fatal("expected OnTrace callbacks to be recorded")
 	}
+}
+
+func TestOpenFileAndSaveReportMakeMKVUIErrors(t *testing.T) {
+	t.Run("OpenFile returns error when disc open reports fatal message and no titles", func(t *testing.T) {
+		prClient, pwServer := io.Pipe()
+		prServer, pwClient := io.Pipe()
+
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			defer pwServer.Close()
+
+			_, _ = pwServer.Write([]byte("A0001:pipe$"))
+			_, _ = pwServer.Write([]byte{0xaa})
+			var ack [1]byte
+			if _, err := io.ReadFull(prServer, ack[:]); err != nil {
+				return
+			}
+
+			scratch := make([]byte, DefaultScratchSize)
+			for {
+				cmd, _, _, err := RecvCmd(prServer, scratch)
+				if err != nil {
+					return
+				}
+				switch cmd {
+				case CmdCallAppGetString:
+					_ = SendCmd(pwServer, CmdReturn, []uint32{0}, nil)
+				case CmdCallOpenFile:
+					_ = SendCmd(pwServer, CmdBackEnterJobMode, []uint32{0}, nil)
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdReturn, []uint32{1}, nil)
+				case CmdCallOnIdle:
+					_ = SendCmd(pwServer, CmdBackReportUiMessage, []uint32{10, UIMsgBoxError, 0, 0}, EncodeCStr("This application version is too old. Please download the latest version at http://www.makemkv.com/"))
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdBackReportUiMessage, []uint32{11, UIMsgBoxOK, 0, 0}, EncodeCStr("Failed to open disc"))
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdBackLeaveJobMode, nil, nil)
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdReturn, nil, nil)
+				case CmdCallSignalExit:
+					_ = SendCmd(pwServer, CmdReturn, nil, nil)
+					return
+				}
+			}
+		}()
+
+		client, err := OpenStreams(context.Background(), prClient, pwClient, Config{})
+		if err != nil {
+			t.Fatalf("OpenStreams error: %v", err)
+		}
+		defer func() {
+			_ = client.Close()
+			<-done
+		}()
+
+		err = client.OpenFile(context.Background(), "/fake/disc/BDMV/index.bdmv", 0)
+		if err == nil || !strings.Contains(err.Error(), "too old") || !strings.Contains(err.Error(), "Failed to open disc") {
+			t.Fatalf("expected OpenFile to surface MakeMKV UI errors, got %v", err)
+		}
+	})
+
+	t.Run("SaveAllSelectedTitlesToMkv returns error on UIMsgBoxError or failed title summary", func(t *testing.T) {
+		prClient, pwServer := io.Pipe()
+		prServer, pwClient := io.Pipe()
+
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			defer pwServer.Close()
+
+			_, _ = pwServer.Write([]byte("A0001:pipe$"))
+			_, _ = pwServer.Write([]byte{0xaa})
+			var ack [1]byte
+			if _, err := io.ReadFull(prServer, ack[:]); err != nil {
+				return
+			}
+
+			scratch := make([]byte, DefaultScratchSize)
+			for {
+				cmd, _, _, err := RecvCmd(prServer, scratch)
+				if err != nil {
+					return
+				}
+				switch cmd {
+				case CmdCallAppGetString:
+					_ = SendCmd(pwServer, CmdReturn, []uint32{0}, nil)
+				case CmdCallSaveAllSelectedTitlesToMkv:
+					_ = SendCmd(pwServer, CmdBackEnterJobMode, []uint32{0}, nil)
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdReturn, []uint32{1}, nil)
+				case CmdCallOnIdle:
+					_ = SendCmd(pwServer, CmdBackReportUiMessage, []uint32{20, UIMsgBoxError, 0, 0}, EncodeCStr("Error 'Posix error - No space left on device'"))
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdBackReportUiMessage, []uint32{21, UIMsgBoxOK, 0, 0}, EncodeCStr("0 titles saved, 1 failed"))
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdBackLeaveJobMode, nil, nil)
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdReturn, nil, nil)
+				case CmdCallSignalExit:
+					_ = SendCmd(pwServer, CmdReturn, nil, nil)
+					return
+				}
+			}
+		}()
+
+		client, err := OpenStreams(context.Background(), prClient, pwClient, Config{})
+		if err != nil {
+			t.Fatalf("OpenStreams error: %v", err)
+		}
+		defer func() {
+			_ = client.Close()
+			<-done
+		}()
+
+		err = client.SaveAllSelectedTitlesToMkv(context.Background())
+		if err == nil || !strings.Contains(err.Error(), "No space left on device") || !strings.Contains(err.Error(), "0 titles saved, 1 failed") {
+			t.Fatalf("expected SaveAllSelectedTitlesToMkv to fail with UI errors, got %v", err)
+		}
+	})
 }
