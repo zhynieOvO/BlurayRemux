@@ -535,6 +535,17 @@
   box-shadow: var(--shadow-segmented);
 }
 
+.mac-segmented__count {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-tertiary);
+}
+
+.mac-segmented__btn[aria-pressed="true"] .mac-segmented__count {
+  color: var(--ink-secondary);
+}
+
 .mac-segmented__btn:focus {
   outline: none;
 }

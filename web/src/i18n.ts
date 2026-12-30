@@ -50,6 +50,11 @@ type MessageSet = {
     empty: string;
     searchPlaceholder: string;
     clearSearch: string;
+    statusFilterAriaLabel: string;
+    filterAll: string;
+    filterUnremuxed: string;
+    filterRemuxed: string;
+    resetFilters: string;
     sortAriaLabel: string;
     sortByModified: string;
     sortByName: string;
@@ -226,6 +231,11 @@ export const messages: Record<Locale, MessageSet> = {
       empty: '暂无片源，支持 BDMV 目录和 ISO 文件。',
       searchPlaceholder: '按名称或路径筛选...',
       clearSearch: '清除筛选',
+      statusFilterAriaLabel: '按压制状态筛选',
+      filterAll: '全部',
+      filterUnremuxed: '未压制',
+      filterRemuxed: '已压制',
+      resetFilters: '显示全部',
       sortAriaLabel: '排序方式',
       sortByModified: '修改时间',
       sortByName: '名称',
@@ -400,6 +410,11 @@ export const messages: Record<Locale, MessageSet> = {
       empty: 'No sources yet. Supports BDMV folders and ISO files.',
       searchPlaceholder: 'Filter by name or path...',
       clearSearch: 'Clear filter',
+      statusFilterAriaLabel: 'Filter by remux status',
+      filterAll: 'All',
+      filterUnremuxed: 'Unremuxed',
+      filterRemuxed: 'Remuxed',
+      resetFilters: 'Show All',
       sortAriaLabel: 'Sort order',
       sortByModified: 'Modified',
       sortByName: 'Name',

@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ScanPage, sourceSortStorageKey } from '../features/sources/ScanPage';
+import { ScanPage, sourceFilterStorageKey, sourceSortStorageKey } from '../features/sources/ScanPage';
 
 const longPathSource = {
   id: 'disc-1',
@@ -286,12 +286,79 @@ describe('ScanPage', () => {
       />
     );
 
-    expect(screen.getAllByText('Remuxed')).toHaveLength(1);
+    const remuxedCard = screen.getByText(longPathSource.name).closest('.mac-card') as HTMLElement;
+    const unremuxedCard = screen.getByText(secondSource.name).closest('.mac-card') as HTMLElement;
+    expect(within(remuxedCard).getByText('Remuxed')).toBeInTheDocument();
+    expect(within(unremuxedCard).queryByText('Remuxed')).not.toBeInTheDocument();
     const deleteButton = screen.getByRole('button', { name: /delete source/i });
     fireEvent.click(deleteButton);
 
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining(longPathSource.name));
     expect(onDeleteSource).toHaveBeenCalledWith(longPathSource.id);
     confirm.mockRestore();
+  });
+
+  it('filters sources by remuxed status with live counts, persistence, and reset', () => {
+    const { unmount } = render(
+      <ScanPage
+        locale="en"
+        loading={false}
+        error={null}
+        sources={[longPathSource, secondSource, isoSource]}
+        selectedSourceId={null}
+        remuxedSourceIds={[longPathSource.id, 'stale-removed-id']}
+        onScan={vi.fn()}
+        onSelectSource={vi.fn()}
+        onNext={vi.fn()}
+      />
+    );
+
+    const statusGroup = screen.getByRole('group', { name: /filter by remux status/i });
+    const allBtn = within(statusGroup).getByRole('button', { name: /all 3/i });
+    const unremuxedBtn = within(statusGroup).getByRole('button', { name: /unremuxed 2/i });
+    const remuxedBtn = within(statusGroup).getByRole('button', { name: /remuxed 1/i });
+
+    expect(allBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+
+    // Filter to Remuxed only
+    fireEvent.click(remuxedBtn);
+    expect(remuxedBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem(sourceFilterStorageKey)).toBe('remuxed');
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    expect(screen.getByText(longPathSource.name)).toBeInTheDocument();
+    expect(screen.queryByText(secondSource.name)).not.toBeInTheDocument();
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+
+    // Combine with non-matching search -> shows empty state with Show All reset button
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Nightcrawler' } });
+    expect(screen.getByText(/no matching sources/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /show all/i }));
+    expect(allBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+
+    // Filter to Unremuxed only and verify persistence across remount
+    fireEvent.click(unremuxedBtn);
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.queryByText(longPathSource.name)).not.toBeInTheDocument();
+    expect(screen.getByText(secondSource.name)).toBeInTheDocument();
+    expect(screen.getByText(isoSource.name)).toBeInTheDocument();
+
+    unmount();
+    render(
+      <ScanPage
+        locale="en"
+        loading={false}
+        error={null}
+        sources={[longPathSource, secondSource, isoSource]}
+        selectedSourceId={null}
+        remuxedSourceIds={[longPathSource.id]}
+        onScan={vi.fn()}
+        onSelectSource={vi.fn()}
+        onNext={vi.fn()}
+      />
+    );
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.queryByText(longPathSource.name)).not.toBeInTheDocument();
   });
 });

@@ -36,8 +36,10 @@ type ScanPageProps = {
 
 export type SortKey = 'modified' | 'name' | 'size';
 export type SortOrder = 'asc' | 'desc';
+export type RemuxFilter = 'all' | 'unremuxed' | 'remuxed';
 
 export const sourceSortStorageKey = 'mkv-maker-source-sort';
+export const sourceFilterStorageKey = 'mkv-maker-source-filter';
 
 const defaultSortOrderByKey: Record<SortKey, SortOrder> = {
   modified: 'desc',
@@ -81,6 +83,32 @@ function saveStoredSort(sortBy: SortKey, sortOrder: SortOrder): void {
   }
 }
 
+function loadStoredRemuxFilter(): RemuxFilter {
+  if (typeof window === 'undefined') {
+    return 'all';
+  }
+  try {
+    const raw = window.localStorage.getItem(sourceFilterStorageKey);
+    if (raw === 'all' || raw === 'unremuxed' || raw === 'remuxed') {
+      return raw;
+    }
+    return 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+function saveStoredRemuxFilter(filter: RemuxFilter): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(sourceFilterStorageKey, filter);
+  } catch {
+    // Ignore storage quota or privacy-mode restrictions.
+  }
+}
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`;
@@ -119,12 +147,24 @@ export function ScanPage({
 }: ScanPageProps) {
   const text = getMessages(locale);
   const [searchQuery, setSearchQuery] = useState('');
+  const [remuxFilter, setRemuxFilter] = useState<RemuxFilter>(() => loadStoredRemuxFilter());
   const [sortState, setSortState] = useState(() => loadStoredSort());
   const { sortBy, sortOrder } = sortState;
 
   useEffect(() => {
     saveStoredSort(sortBy, sortOrder);
   }, [sortBy, sortOrder]);
+
+  useEffect(() => {
+    saveStoredRemuxFilter(remuxFilter);
+  }, [remuxFilter]);
+
+  const remuxedSet = useMemo(() => new Set(remuxedSourceIds), [remuxedSourceIds]);
+  const remuxedCount = useMemo(
+    () => sources.reduce((count, source) => count + (remuxedSet.has(source.id) ? 1 : 0), 0),
+    [remuxedSet, sources]
+  );
+  const unremuxedCount = sources.length - remuxedCount;
 
   const handleSelectSortKey = (nextKey: SortKey) => {
     setSortState((current) => {
@@ -154,13 +194,21 @@ export function ScanPage({
       sensitivity: 'base',
     });
     const query = searchQuery.trim().toLowerCase();
-    const filtered = query
-      ? sources.filter(
-          (source) =>
-            source.name.toLowerCase().includes(query) ||
-            source.path.toLowerCase().includes(query)
-        )
-      : [...sources];
+    const filtered = sources.filter((source) => {
+      if (remuxFilter === 'remuxed' && !remuxedSet.has(source.id)) {
+        return false;
+      }
+      if (remuxFilter === 'unremuxed' && remuxedSet.has(source.id)) {
+        return false;
+      }
+      if (!query) {
+        return true;
+      }
+      return (
+        source.name.toLowerCase().includes(query) ||
+        source.path.toLowerCase().includes(query)
+      );
+    });
 
     const direction = sortOrder === 'asc' ? 1 : -1;
 
@@ -185,7 +233,7 @@ export function ScanPage({
       return collator.compare(a.path, b.path);
     });
     return filtered;
-  }, [locale, searchQuery, sortBy, sortOrder, sources]);
+  }, [locale, remuxFilter, remuxedSet, searchQuery, sortBy, sortOrder, sources]);
 
   const typeLabel = (type: SourceEntry['type']) => {
     if (type === 'bdmv') {
@@ -197,6 +245,12 @@ export function ScanPage({
     return type;
   };
 
+  const filterOptions: { key: RemuxFilter; label: string; count: number }[] = [
+    { key: 'all', label: text.scan.filterAll, count: sources.length },
+    { key: 'unremuxed', label: text.scan.filterUnremuxed, count: unremuxedCount },
+    { key: 'remuxed', label: text.scan.filterRemuxed, count: remuxedCount },
+  ];
+
   const sortOptions: { key: SortKey; label: string }[] = [
     { key: 'modified', label: text.scan.sortByModified },
     { key: 'name', label: text.scan.sortByName },
@@ -204,6 +258,7 @@ export function ScanPage({
   ];
 
   const activeOrderLabel = text.scan.sortOrderLabels[sortBy][sortOrder];
+  const isFiltered = remuxFilter !== 'all' || searchQuery.trim().length > 0;
 
   return (
     <section className="space-y-4">
@@ -211,7 +266,15 @@ export function ScanPage({
         step={text.workbench.stepLabel(1)}
         title={text.scan.title}
         description={text.workbench.descriptions.scan}
-        detail={sources.length > 0 ? <span className="mac-pill">{sources.length}</span> : undefined}
+        detail={
+          sources.length > 0 ? (
+            <span className="mac-pill">
+              {visibleSources.length !== sources.length
+                ? `${visibleSources.length} / ${sources.length}`
+                : sources.length}
+            </span>
+          ) : undefined
+        }
         actions={
           <>
             <Button variant="subtle" onClick={() => void onScan()} disabled={loading}>
@@ -268,8 +331,8 @@ export function ScanPage({
         )
       ) : (
         <>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <div className="relative flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[13rem]">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6e6e73] dark:text-[#98989d]"
                 aria-hidden="true"
@@ -294,7 +357,32 @@ export function ScanPage({
               ) : null}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+            <div
+              className="mac-segmented shrink-0"
+              role="group"
+              aria-label={text.scan.statusFilterAriaLabel}
+            >
+              {filterOptions.map((option) => {
+                const isActive = remuxFilter === option.key;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    className="mac-segmented__btn"
+                    aria-pressed={isActive}
+                    aria-label={`${option.label} ${option.count}`}
+                    onClick={() => setRemuxFilter(option.key)}
+                  >
+                    <span>{option.label}</span>
+                    <span className="mac-segmented__count" aria-hidden="true">
+                      {option.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
               <div className="mac-segmented" role="group" aria-label={text.scan.sortAriaLabel}>
                 {sortOptions.map((option) => {
                   const isActive = sortBy === option.key;
@@ -330,14 +418,26 @@ export function ScanPage({
           </div>
 
           {visibleSources.length === 0 ? (
-            <div className="mac-card px-6 py-10 text-center text-[13px] text-[#6e6e73] dark:text-[#98989d]">
-              {text.scan.noSearchMatches}
+            <div className="mac-card px-6 py-10 text-center space-y-3">
+              <p className="text-[13px] text-[#6e6e73] dark:text-[#98989d]">{text.scan.noSearchMatches}</p>
+              {isFiltered ? (
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => {
+                    setRemuxFilter('all');
+                    setSearchQuery('');
+                  }}
+                >
+                  {text.scan.resetFilters}
+                </Button>
+              ) : null}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {visibleSources.map((source) => {
                 const isSelected = source.id === selectedSourceId;
-                const isRemuxed = remuxedSourceIds.includes(source.id);
+                const isRemuxed = remuxedSet.has(source.id);
                 return (
                   <div
                     key={source.id}
