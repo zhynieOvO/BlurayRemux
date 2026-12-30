@@ -102,14 +102,17 @@ export function Layout({
           </ol>
         </nav>
 
-        <div className="mac-sidebar__engine">
+        <footer className="mac-sidebar__engine">
           <div className="mac-sidebar__engine-row">
             <span className="mac-sidebar__engine-dot" aria-hidden="true" />
             <span>MakeMKV</span>
             <span className="font-normal text-[#6e6e73] dark:text-[#98989d]">· {text.workbench.directCopy}</span>
           </div>
           <span className="mac-sidebar__engine-sub">{text.workbench.engineSub}</span>
-        </div>
+          <div className="mac-sidebar__build">
+            {text.layout.buildTimeTitle}: {buildTime}
+          </div>
+        </footer>
       </aside>
 
       <header className="mac-toolbar">
@@ -159,12 +162,6 @@ export function Layout({
         ) : null}
         {children}
       </main>
-
-      <footer className="mac-footer">
-        <span>
-          {text.layout.buildTimeTitle}: {buildTime}
-        </span>
-      </footer>
     </div>
   );
 }
