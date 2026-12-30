@@ -725,20 +725,30 @@ func (c *Client) handleUiMessage(args []uint32, data []byte) ([]uint32, []byte) 
 	}
 
 	boxType := flags & UIMsgBoxMask
-	if boxType == UIMsgBoxError || boxType == UIMsgBoxYesNoErr || isFatalMakeMKVMessage(text) {
-		c.recordJobError(text, isFatalSaveSummary(text))
-	}
-
 	switch boxType {
 	case UIMsgBoxOK, UIMsgBoxError, UIMsgBoxWarning:
+		if boxType == UIMsgBoxError || isFatalMakeMKVMessage(text) {
+			c.recordJobError(text, isFatalSaveSummary(text))
+		}
 		return []uint32{UIMsgYes}, nil
 	case UIMsgBoxYesNo, UIMsgBoxYesNoErr, UIMsgBoxYesNoReg:
 		reply := UIMsgNo
 		if c.cfg.OnConfirm != nil {
 			reply = c.cfg.OnConfirm(code, flags, text)
+		} else if (boxType == UIMsgBoxYesNo || boxType == UIMsgBoxYesNoErr) && shouldAutoContinuePrompt(text) {
+			reply = UIMsgYes
+			if c.cfg.OnLog != nil {
+				c.cfg.OnLog("auto-confirmed MakeMKV warning prompt (Yes)")
+			}
+		}
+		if (boxType == UIMsgBoxYesNoErr && reply != UIMsgYes) || isFatalMakeMKVMessage(text) {
+			c.recordJobError(text, isFatalSaveSummary(text))
 		}
 		return []uint32{reply}, nil
 	default:
+		if isFatalMakeMKVMessage(text) {
+			c.recordJobError(text, isFatalSaveSummary(text))
+		}
 		return []uint32{UIMsgYes}, nil
 	}
 }
@@ -1330,6 +1340,15 @@ func isFatalSaveSummary(text string) bool {
 	return strings.Contains(lower, "0 titles saved") ||
 		strings.Contains(lower, "failed to save title") ||
 		failedSummaryPattern.MatchString(lower)
+}
+
+func shouldAutoContinuePrompt(text string) bool {
+	lower := strings.ToLower(strings.TrimSpace(text))
+	if lower == "" || isFatalMakeMKVMessage(lower) {
+		return false
+	}
+	return strings.Contains(lower, "on-the-fly decryption") ||
+		strings.Contains(lower, "continue anyway")
 }
 
 func isFatalMakeMKVMessage(text string) bool {

@@ -923,4 +923,157 @@ func TestOpenFileAndSaveReportMakeMKVUIErrors(t *testing.T) {
 			t.Fatalf("expected SaveAllSelectedTitlesToMkv to fail with UI errors, got %v", err)
 		}
 	})
+
+	t.Run("OpenFile auto-confirms on-the-fly decryption continue-anyway prompt and succeeds", func(t *testing.T) {
+		prClient, pwServer := io.Pipe()
+		prServer, pwClient := io.Pipe()
+
+		var promptReply uint32 = 99
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			defer pwServer.Close()
+
+			_, _ = pwServer.Write([]byte("A0001:pipe$"))
+			_, _ = pwServer.Write([]byte{0xaa})
+			var ack [1]byte
+			if _, err := io.ReadFull(prServer, ack[:]); err != nil {
+				return
+			}
+
+			scratch := make([]byte, DefaultScratchSize)
+			for {
+				cmd, _, _, err := RecvCmd(prServer, scratch)
+				if err != nil {
+					return
+				}
+				switch cmd {
+				case CmdCallAppGetString:
+					_ = SendCmd(pwServer, CmdReturn, []uint32{0}, nil)
+				case CmdCallOpenFile:
+					_ = SendCmd(pwServer, CmdBackEnterJobMode, []uint32{0}, nil)
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdReturn, []uint32{1}, nil)
+				case CmdCallOnIdle:
+					_ = SendCmd(
+						pwServer,
+						CmdBackReportUiMessage,
+						[]uint32{5055, UIMsgBoxYesNoErr, 0, 0},
+						EncodeCStr("It appears that you have on-the-fly decryption software enabled. Do you want to continue anyway (errors may follow) ?"),
+					)
+					_, replyArgs, _, _ := RecvCmd(prServer, scratch)
+					if len(replyArgs) > 0 {
+						promptReply = replyArgs[0]
+					}
+					if promptReply == UIMsgYes {
+						_ = SendCmd(pwServer, CmdBackSetTitleCollInfo, []uint32{1, 0, 1}, nil)
+						_, _, _, _ = RecvCmd(prServer, scratch)
+						_ = SendCmd(pwServer, CmdBackSetTitleInfo, []uint32{0, 2, 0, 0, 0, 0, 0}, nil)
+						_, _, _, _ = RecvCmd(prServer, scratch)
+					} else {
+						_ = SendCmd(pwServer, CmdBackReportUiMessage, []uint32{5010, UIMsgBoxOK, 0, 0}, EncodeCStr("Failed to open disc"))
+						_, _, _, _ = RecvCmd(prServer, scratch)
+					}
+					_ = SendCmd(pwServer, CmdBackLeaveJobMode, nil, nil)
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdReturn, nil, nil)
+				case CmdCallSignalExit:
+					_ = SendCmd(pwServer, CmdReturn, nil, nil)
+					return
+				}
+			}
+		}()
+
+		var logs []string
+		client, err := OpenStreams(context.Background(), prClient, pwClient, Config{
+			OnLog: func(s string) { logs = append(logs, s) },
+		})
+		if err != nil {
+			t.Fatalf("OpenStreams error: %v", err)
+		}
+		defer func() {
+			_ = client.Close()
+			<-done
+		}()
+
+		if err := client.OpenFile(context.Background(), "/bd_input/diy-uhd.iso", 0); err != nil {
+			t.Fatalf("expected OpenFile to auto-confirm continue-anyway prompt, got error: %v", err)
+		}
+		if promptReply != UIMsgYes {
+			t.Fatalf("expected UIMsgYes (%d) reply, got %d", UIMsgYes, promptReply)
+		}
+		if errs := client.JobErrors(); len(errs) != 0 {
+			t.Fatalf("expected no recorded JobErrors after auto-confirmed prompt, got %v", errs)
+		}
+		if len(client.RawTitleCollection().Titles) != 1 {
+			t.Fatalf("expected 1 loaded title, got %d", len(client.RawTitleCollection().Titles))
+		}
+		if !strings.Contains(strings.Join(logs, "\n"), "auto-confirmed MakeMKV warning prompt (Yes)") {
+			t.Fatalf("expected auto-confirm log entry, got %v", logs)
+		}
+	})
+
+	t.Run("SaveAllSelectedTitlesToMkv declines unknown UIMsgBoxYesNoErr and records error", func(t *testing.T) {
+		prClient, pwServer := io.Pipe()
+		prServer, pwClient := io.Pipe()
+
+		var promptReply uint32 = 99
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			defer pwServer.Close()
+
+			_, _ = pwServer.Write([]byte("A0001:pipe$"))
+			_, _ = pwServer.Write([]byte{0xaa})
+			var ack [1]byte
+			if _, err := io.ReadFull(prServer, ack[:]); err != nil {
+				return
+			}
+
+			scratch := make([]byte, DefaultScratchSize)
+			for {
+				cmd, _, _, err := RecvCmd(prServer, scratch)
+				if err != nil {
+					return
+				}
+				switch cmd {
+				case CmdCallAppGetString:
+					_ = SendCmd(pwServer, CmdReturn, []uint32{0}, nil)
+				case CmdCallSaveAllSelectedTitlesToMkv:
+					_ = SendCmd(pwServer, CmdBackEnterJobMode, []uint32{0}, nil)
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdReturn, []uint32{1}, nil)
+				case CmdCallOnIdle:
+					_ = SendCmd(pwServer, CmdBackReportUiMessage, []uint32{99, UIMsgBoxYesNoErr, 0, 0}, EncodeCStr("Overwrite existing file?"))
+					_, replyArgs, _, _ := RecvCmd(prServer, scratch)
+					if len(replyArgs) > 0 {
+						promptReply = replyArgs[0]
+					}
+					_ = SendCmd(pwServer, CmdBackLeaveJobMode, nil, nil)
+					_, _, _, _ = RecvCmd(prServer, scratch)
+					_ = SendCmd(pwServer, CmdReturn, nil, nil)
+				case CmdCallSignalExit:
+					_ = SendCmd(pwServer, CmdReturn, nil, nil)
+					return
+				}
+			}
+		}()
+
+		client, err := OpenStreams(context.Background(), prClient, pwClient, Config{})
+		if err != nil {
+			t.Fatalf("OpenStreams error: %v", err)
+		}
+		defer func() {
+			_ = client.Close()
+			<-done
+		}()
+
+		err = client.SaveAllSelectedTitlesToMkv(context.Background())
+		if promptReply != UIMsgNo {
+			t.Fatalf("expected UIMsgNo (%d) for unknown prompt, got %d", UIMsgNo, promptReply)
+		}
+		if err == nil || !strings.Contains(err.Error(), "Overwrite existing file?") {
+			t.Fatalf("expected declined UIMsgBoxYesNoErr to surface as error, got %v", err)
+		}
+	})
 }
