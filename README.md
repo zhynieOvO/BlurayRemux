@@ -7,14 +7,16 @@
 ## 本地部署
 
 1. 启动 Docker Desktop，并使用 Linux 容器。
-2. 有 `.env` 时沿用现有配置。首次部署可将 `.env.example` 复制为 `.env`，并为 `APP_PASSWORD` 设置密码。
+2. 有 `.env` 时沿用现有配置。首次部署可直接使用默认配置，无需设置登录密码。
 3. 在仓库目录运行以下命令。
 
    ```powershell
    docker compose up -d --build
    ```
 
-4. 打开 [本地网页](http://127.0.0.1:38080)，输入 `.env` 中的 `APP_PASSWORD`。
+4. 打开 [本地网页](http://127.0.0.1:38080)，页面会直接进入工作台。
+
+默认关闭密码保护。若以后需要恢复登录限制，可设置 `DISABLE_AUTH=false`，并同时配置 `APP_PASSWORD`。
 
 | 主机目录（相对于仓库） | 用途 |
 | --- | --- |

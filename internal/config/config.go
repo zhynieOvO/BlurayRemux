@@ -1,7 +1,6 @@
 package config
 
 import (
-	"errors"
 	"fmt"
 	"net/netip"
 	"os"
@@ -11,6 +10,7 @@ import (
 
 type Config struct {
 	AppPassword         string
+	AuthDisabled        bool
 	InputDir            string
 	OutputDir           string
 	DataDir             string
@@ -30,6 +30,7 @@ func Load() (Config, error) {
 
 	cfg := Config{
 		AppPassword:         os.Getenv("APP_PASSWORD"),
+		AuthDisabled:        getenvBoolDefault("DISABLE_AUTH", true),
 		InputDir:            getenvDefault("BD_INPUT_DIR", "/bd_input"),
 		OutputDir:           getenvDefault("REMUX_OUTPUT_DIR", "/remux"),
 		DataDir:             getenvDefault("APP_DATA_DIR", "/app/data"),
@@ -40,8 +41,8 @@ func Load() (Config, error) {
 		SessionCookieSecure: getenvBoolDefault("SESSION_COOKIE_SECURE", false),
 		TrustedProxies:      trustedProxies,
 	}
-	if cfg.AppPassword == "" {
-		return Config{}, errors.New("APP_PASSWORD is required")
+	if !cfg.AuthDisabled && cfg.AppPassword == "" {
+		return Config{}, fmt.Errorf("APP_PASSWORD is required when DISABLE_AUTH is false")
 	}
 	return cfg, nil
 }

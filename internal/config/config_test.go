@@ -9,6 +9,7 @@ import (
 
 func TestLoadRejectsEmptyPassword(t *testing.T) {
 	t.Setenv("APP_PASSWORD", "")
+	t.Setenv("DISABLE_AUTH", "false")
 	_, err := Load()
 	if err == nil {
 		t.Fatal("expected empty APP_PASSWORD to fail")

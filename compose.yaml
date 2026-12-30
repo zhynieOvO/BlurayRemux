@@ -8,7 +8,7 @@ services:
     ports:
       - "127.0.0.1:${BLURAYREMUX_PORT:-38080}:8080"
     environment:
-      APP_PASSWORD: "${APP_PASSWORD:?Set APP_PASSWORD in .env}"
+      DISABLE_AUTH: "${DISABLE_AUTH:-true}"
       MAKEMKV_PAID_KEY: "${MAKEMKV_PAID_KEY:-}"
       MAKEMKV_EXPIRE_DATE: ""
     cap_drop:

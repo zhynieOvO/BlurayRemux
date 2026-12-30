@@ -7,15 +7,9 @@ CONFIG_HOST_DIR="${CONFIG_HOST_DIR:-$PWD/.config}"
 BD_INPUT_HOST_DIR="${BD_INPUT_HOST_DIR:-$PWD/bd_input}"
 REMUX_OUTPUT_HOST_DIR="${REMUX_OUTPUT_HOST_DIR:-$PWD/remux_output}"
 
-if [[ -z "${APP_PASSWORD:-}" ]]; then
-  echo "APP_PASSWORD is required."
-  echo "Example: APP_PASSWORD=secret ./scripts/docker-run.sh"
-  exit 1
-fi
-
 mkdir -p "${APP_DATA_HOST_DIR}" "${CONFIG_HOST_DIR}" "${REMUX_OUTPUT_HOST_DIR}"
 
-DOCKER_ENV_ARGS=(-e "APP_PASSWORD=${APP_PASSWORD}")
+DOCKER_ENV_ARGS=(-e "DISABLE_AUTH=${DISABLE_AUTH:-true}")
 if [[ -n "${MAKEMKV_PAID_KEY:-}" ]]; then
   DOCKER_ENV_ARGS+=(-e "MAKEMKV_PAID_KEY=${MAKEMKV_PAID_KEY}")
 fi

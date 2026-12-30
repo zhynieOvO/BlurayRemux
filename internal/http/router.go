@@ -33,7 +33,9 @@ func NewRouter(deps Dependencies) http.Handler {
 	r.Get("/api/session", deps.Session)
 
 	r.Group(func(protected chi.Router) {
-		protected.Use(deps.RequireAuth)
+		if deps.RequireAuth != nil {
+			protected.Use(deps.RequireAuth)
+		}
 		protected.Get("/api/sources", deps.SourcesList)
 		protected.Post("/api/sources/resolve", deps.SourcesResolve)
 		protected.Post("/api/jobs", deps.JobsCreate)

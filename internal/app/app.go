@@ -37,20 +37,24 @@ func New(cfg config.Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(strings.TrimSpace(cfg.AppPassword)) < 12 {
-		log.Printf("WARNING: APP_PASSWORD is shorter than 12 characters; consider using a stronger password")
-	}
-
 	scanner := media.NewScanner()
 
-	cookieAuth := auth.NewCookieAuth(cfg.AppPassword, time.Duration(cfg.SessionMaxAge)*time.Second).WithClock(makemkv.RealNow)
+	var requireAuth func(http.Handler) http.Handler
+	var cookieAuth *auth.CookieAuth
+	if !cfg.AuthDisabled {
+		cookieAuth = auth.NewCookieAuth(cfg.AppPassword, time.Duration(cfg.SessionMaxAge)*time.Second).WithClock(makemkv.RealNow)
+		requireAuth = middleware.RequireAuth(cookieAuth)
+	}
 	authHandler := &handlers.AuthHandler{
 		AppPassword:   cfg.AppPassword,
-		Auth:          cookieAuth,
-		Limiter:       handlers.NewLoginRateLimiter().WithTrustedProxies(cfg.TrustedProxies),
 		OutputDir:     cfg.OutputDir,
 		SessionMaxAge: cfg.SessionMaxAge,
 		SessionSecure: cfg.SessionCookieSecure,
+		AuthDisabled:  cfg.AuthDisabled,
+	}
+	if !cfg.AuthDisabled {
+		authHandler.Auth = cookieAuth
+		authHandler.Limiter = handlers.NewLoginRateLimiter().WithTrustedProxies(cfg.TrustedProxies)
 	}
 	makeMKVExpireDate := cfg.EffectiveMakeMKVExpireDate()
 	remuxManager := remux.NewManager()
@@ -69,7 +73,7 @@ func New(cfg config.Config) (*App, error) {
 	jobsHandler := handlers.NewJobsHandler(remuxManager, cfg.InputDir, cfg.OutputDir, scanner)
 
 	router := httpapi.NewRouter(httpapi.Dependencies{
-		RequireAuth:     middleware.RequireAuth(cookieAuth),
+		RequireAuth:     requireAuth,
 		Login:           authHandler.Login,
 		Session:         authHandler.Session,
 		SourcesList:     sourcesHandler.List,

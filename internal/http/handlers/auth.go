@@ -23,6 +23,7 @@ type AuthHandler struct {
 	OutputDir     string
 	SessionMaxAge int
 	SessionSecure bool
+	AuthDisabled  bool
 }
 
 type loginRequest struct {
@@ -39,6 +40,10 @@ const loginBodyLimit = 4 << 10
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if h.AuthDisabled {
+		writeAuthenticatedSession(w, h.OutputDir)
 		return
 	}
 
@@ -105,6 +110,10 @@ func (h *AuthHandler) Session(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
+	if h.AuthDisabled {
+		writeAuthenticatedSession(w, h.OutputDir)
+		return
+	}
 
 	cookie, err := r.Cookie(middleware.SessionCookieName)
 	if err != nil {
@@ -138,4 +147,11 @@ func writeSessionJSON(w http.ResponseWriter, resp sessionResponse) {
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		apierror.Write(w, http.StatusInternalServerError, "encode_failed", "failed to encode response")
 	}
+}
+
+func writeAuthenticatedSession(w http.ResponseWriter, outputDir string) {
+	writeSessionJSON(w, sessionResponse{
+		Authenticated: true,
+		OutputDir:     fallbackString(outputDir, "/remux"),
+	})
 }
