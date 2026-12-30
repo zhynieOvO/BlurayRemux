@@ -102,7 +102,7 @@ describe('ReviewPage', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   });
 
-  it('disables start while a remux is currently running', () => {
+  it('shows emergency stop instead of start or start-next while a remux is currently running', () => {
     render(
       <ReviewPage
         locale="en"
@@ -130,12 +130,14 @@ describe('ReviewPage', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: /start remux/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /start remux/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /start next remux/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /emergency stop/i })).toBeEnabled();
     expect(screen.getByText(/already running/i)).toBeInTheDocument();
   });
 
-  it('places emergency stop immediately after start remux and matches running/submitting/stopping states', () => {
-    const currentJob = {
+  it('aligns start remux on the right like prior steps and reveals stop/start-next only in matching lifecycle states', () => {
+    const runningJob = {
       id: 'job-123',
       sourceName: 'Nightcrawler Disc',
       outputName: 'Nightcrawler - 2160p.mkv',
@@ -166,7 +168,11 @@ describe('ReviewPage', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: /emergency stop/i })).toBeDisabled();
+    const backButton = screen.getByRole('button', { name: /back/i });
+    const startButton = screen.getByRole('button', { name: /start remux/i });
+    expect(backButton.compareDocumentPosition(startButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByRole('button', { name: /emergency stop/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /start next remux/i })).not.toBeInTheDocument();
 
     rerender(
       <ReviewPage
@@ -180,7 +186,7 @@ describe('ReviewPage', () => {
         stoppingJob={false}
         startDisabled={false}
         submitError={null}
-        currentJob={currentJob}
+        currentJob={runningJob}
         currentLog=""
         onBack={vi.fn()}
         onStartNextRemux={vi.fn()}
@@ -189,10 +195,9 @@ describe('ReviewPage', () => {
       />
     );
 
-    const startButton = screen.getByRole('button', { name: /start remux/i });
-    const stopButton = screen.getByRole('button', { name: /emergency stop/i });
-    expect(stopButton).toBeEnabled();
-    expect(startButton.compareDocumentPosition(stopButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByRole('button', { name: /start remux/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /start next remux/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /emergency stop/i })).toBeEnabled();
 
     rerender(
       <ReviewPage
@@ -206,7 +211,7 @@ describe('ReviewPage', () => {
         stoppingJob={false}
         startDisabled={false}
         submitError={null}
-        currentJob={currentJob}
+        currentJob={runningJob}
         currentLog=""
         onBack={vi.fn()}
         onStartNextRemux={vi.fn()}
@@ -228,7 +233,7 @@ describe('ReviewPage', () => {
         stoppingJob={true}
         startDisabled={false}
         submitError={null}
-        currentJob={currentJob}
+        currentJob={runningJob}
         currentLog=""
         onBack={vi.fn()}
         onStartNextRemux={vi.fn()}
@@ -237,6 +242,56 @@ describe('ReviewPage', () => {
       />
     );
     expect(screen.getByRole('button', { name: /stopping/i })).toBeDisabled();
+
+    // After succeeded, Start Next Remux appears on the right and Emergency Stop disappears
+    rerender(
+      <ReviewPage
+        locale="en"
+        source={baseSource}
+        bdinfo={baseBdinfo}
+        draft={baseDraft}
+        outputFilename="Nightcrawler - 2160p.mkv"
+        outputPath="/remux/Nightcrawler - 2160p.mkv"
+        submitting={false}
+        stoppingJob={false}
+        startDisabled={false}
+        submitError={null}
+        currentJob={{ ...runningJob, status: 'succeeded' }}
+        currentLog=""
+        onBack={vi.fn()}
+        onStartNextRemux={vi.fn()}
+        onStopCurrentJob={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: /start next remux/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /start remux/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /emergency stop/i })).not.toBeInTheDocument();
+
+    // After failed, both Start Next Remux and Start Remux (retry) are available
+    rerender(
+      <ReviewPage
+        locale="en"
+        source={baseSource}
+        bdinfo={baseBdinfo}
+        draft={baseDraft}
+        outputFilename="Nightcrawler - 2160p.mkv"
+        outputPath="/remux/Nightcrawler - 2160p.mkv"
+        submitting={false}
+        stoppingJob={false}
+        startDisabled={false}
+        submitError={null}
+        currentJob={{ ...runningJob, status: 'failed' }}
+        currentLog=""
+        onBack={vi.fn()}
+        onStartNextRemux={vi.fn()}
+        onStopCurrentJob={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: /start next remux/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /start remux/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /emergency stop/i })).not.toBeInTheDocument();
   });
 
   it('renders selected audio and subtitle tracks with default badge', () => {
@@ -283,7 +338,8 @@ describe('ReviewPage', () => {
     expect(screen.getByText('English PGS')).toBeInTheDocument();
     expect(screen.getByText('default')).toBeInTheDocument();
     expect(screen.queryByText('forced')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /start next remux/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /start remux/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /start next remux/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/current task/i)).not.toBeInTheDocument();
   });
 
@@ -414,7 +470,7 @@ describe('ReviewPage', () => {
     expect(screen.getByRole('button', { name: /emergency stop/i })).toBeEnabled();
   });
 
-  it('uses a responsive 2x2 grid on mobile and single flex row on desktop for review actions', () => {
+  it('uses consistent left-back / right-primary action bar layout matching prior workflow steps', () => {
     const { rerender } = render(
       <ReviewPage
         locale="en"
@@ -437,15 +493,14 @@ describe('ReviewPage', () => {
 
     const backButton = screen.getByRole('button', { name: /back/i });
     const startButton = screen.getByRole('button', { name: /start remux/i });
-    const stopButton = screen.getByRole('button', { name: /emergency stop/i });
-    const nextButton = screen.getByRole('button', { name: /start next remux/i });
-    const actionBar = startButton.parentElement;
+    const rightGroup = startButton.parentElement;
+    const actionBar = rightGroup?.parentElement;
 
-    expect(actionBar).toHaveClass('grid', 'grid-cols-2', 'sm:flex');
-    expect(startButton).toHaveClass('order-1', 'sm:order-2', 'w-full', 'sm:w-auto');
-    expect(stopButton).toHaveClass('order-2', 'sm:order-3', 'w-full', 'sm:w-auto');
-    expect(backButton).toHaveClass('order-3', 'sm:order-1', 'w-full', 'sm:w-auto');
-    expect(nextButton).toHaveClass('order-4', 'sm:order-4', 'sm:ml-auto', 'w-full', 'sm:w-auto');
+    expect(actionBar).toHaveClass('flex', 'items-center', 'justify-between');
+    expect(backButton.parentElement).toBe(actionBar);
+    expect(rightGroup).toHaveClass('ml-auto');
+    expect(screen.queryByRole('button', { name: /emergency stop/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /start next remux/i })).not.toBeInTheDocument();
 
     rerender(
       <ReviewPage
@@ -474,8 +529,8 @@ describe('ReviewPage', () => {
     );
 
     const monitorStop = screen.getByRole('button', { name: /emergency stop/i });
-    const monitorNext = screen.getByRole('button', { name: /start next remux/i });
-    expect(monitorStop.parentElement).toHaveClass('grid', 'grid-cols-2', 'sm:flex');
-    expect(monitorNext.parentElement).toBe(monitorStop.parentElement);
+    expect(monitorStop).toBeEnabled();
+    expect(monitorStop.parentElement).toHaveClass('ml-auto');
+    expect(screen.queryByRole('button', { name: /start next remux/i })).not.toBeInTheDocument();
   });
 });

@@ -96,6 +96,10 @@ export function ReviewPage({
   const text = getMessages(locale);
   const logRef = useRef<HTMLPreElement | null>(null);
   const trackRows = draft ? buildTrackRows(draft, locale) : [];
+  const isRunning = currentJob?.status === 'running';
+  const isFinished = currentJob?.status === 'succeeded' || currentJob?.status === 'failed';
+  const isSucceeded = currentJob?.status === 'succeeded';
+  const showStartButton = Boolean(draft) && !isRunning;
   const progressPercent =
     currentJob?.status === 'succeeded'
       ? 100
@@ -210,21 +214,47 @@ export function ReviewPage({
         </section>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         {draft ? (
-          <>
+          <Button variant="subtle" onClick={onBack}>
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{text.review.backButton}</span>
+          </Button>
+        ) : (
+          <div />
+        )}
+
+        <div className="flex flex-wrap items-center gap-2.5 ml-auto">
+          {isRunning ? (
             <Button
-              variant="subtle"
-              onClick={onBack}
-              className="order-3 sm:order-1 w-full sm:w-auto px-3 sm:px-3.5"
+              variant="danger"
+              onClick={() => void onStopCurrentJob()}
+              disabled={submitting || stoppingJob}
             >
-              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{text.review.backButton}</span>
+              {stoppingJob ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <Square className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+              )}
+              <span>{stoppingJob ? text.review.stoppingRemuxButton : text.review.stopRemuxButton}</span>
             </Button>
+          ) : null}
+
+          {isFinished && !isSucceeded ? (
             <Button
+              variant={showStartButton ? 'subtle' : 'primary'}
+              onClick={() => void onStartNextRemux()}
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{text.review.startNextRemuxButton}</span>
+            </Button>
+          ) : null}
+
+          {showStartButton ? (
+            <Button
+              variant={isSucceeded ? 'subtle' : 'primary'}
               onClick={() => void onSubmit()}
               disabled={submitting || startDisabled || stoppingJob}
-              className="order-1 sm:order-2 w-full sm:w-auto px-3 sm:px-4"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -233,30 +263,15 @@ export function ReviewPage({
               )}
               <span>{submitting ? text.review.startingRemuxButton : text.review.startRemuxButton}</span>
             </Button>
-          </>
-        ) : null}
-        <Button
-          variant="danger"
-          onClick={() => void onStopCurrentJob()}
-          disabled={submitting || stoppingJob || currentJob?.status !== 'running'}
-          className="order-2 sm:order-3 w-full sm:w-auto px-3 sm:px-3.5"
-        >
-          {stoppingJob ? (
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-          ) : (
-            <Square className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
-          )}
-          <span>{stoppingJob ? text.review.stoppingRemuxButton : text.review.stopRemuxButton}</span>
-        </Button>
-        <Button
-          variant="subtle"
-          onClick={() => void onStartNextRemux()}
-          disabled={currentJob?.status === 'running'}
-          className="order-4 sm:order-4 sm:ml-auto w-full sm:w-auto px-3 sm:px-3.5"
-        >
-          <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{text.review.startNextRemuxButton}</span>
-        </Button>
+          ) : null}
+
+          {isSucceeded ? (
+            <Button variant="primary" onClick={() => void onStartNextRemux()}>
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{text.review.startNextRemuxButton}</span>
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {submitError ? (

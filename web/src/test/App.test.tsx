@@ -717,8 +717,9 @@ describe('App', () => {
 
     await screen.findByRole('heading', { name: /review & remux/i });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /start remux/i })).toBeDisabled();
-      expect(screen.getByRole('button', { name: /start next remux/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /emergency stop/i })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: /start remux/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /start next remux/i })).not.toBeInTheDocument();
     });
   });
 
@@ -749,7 +750,23 @@ describe('App', () => {
     expect(screen.getByText(/--output/i)).toBeInTheDocument();
   });
 
-  it('can jump back to scan for the next remux and clears prior workflow state', async () => {
+  it('can jump back to scan for the next remux after a remux finishes and clears prior workflow state', async () => {
+    window.localStorage.setItem(localeStorageKey, 'en');
+    window.localStorage.setItem(
+      workflowStorageKey,
+      JSON.stringify({
+        step: 'review',
+        sources: [source],
+        selectedSourceId: source.id,
+        bdinfoText: 'PLAYLIST REPORT',
+        parsedBDInfo,
+        draft,
+        filenamePreview: expectedDefaultFilename,
+        outputFilename: expectedDefaultFilename,
+        filenameEdited: false,
+        currentJobId: 'job-999',
+      })
+    );
     installFetchMock({
       currentJob: {
         id: 'job-999',
@@ -764,8 +781,8 @@ describe('App', () => {
     });
     render(<App />);
 
-    await goToReviewStep();
-    fireEvent.click(screen.getByRole('button', { name: /start next remux/i }));
+    await screen.findByRole('heading', { name: /review & remux/i });
+    fireEvent.click(await screen.findByRole('button', { name: /start next remux/i }));
 
     await screen.findByRole('heading', { name: /scan sources/i });
     const sourceRadio = await screen.findByLabelText(/select nightcrawler disc/i);
