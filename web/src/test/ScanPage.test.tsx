@@ -65,7 +65,7 @@ describe('ScanPage', () => {
 
     const radio = screen.getByRole('radio', { name: new RegExp(longPathSource.name, 'i') });
     expect(radio).toBeChecked();
-    expect(radio.closest('label')).toHaveClass('border-blue-600');
+    expect(radio.closest('.rounded-lg')).toHaveClass('border-blue-600');
   });
 
   it('keeps continue disabled until a source is selected and forwards selection changes', () => {
@@ -182,10 +182,41 @@ describe('ScanPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /latest modified/i }));
     expect(cardTitles()).toEqual(['Alpha Film', 'Zulu ISO']);
 
+    fireEvent.click(screen.getByRole('button', { name: /name a-z/i }));
+    expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
+    expect(screen.getByRole('button', { name: /file size/i })).toBeInTheDocument();
+
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zulu' } });
     expect(cardTitles()).toEqual(['Zulu ISO']);
 
     fireEvent.click(screen.getByRole('button', { name: /clear filter/i }));
-    expect(cardTitles()).toEqual(['Alpha Film', 'Zulu ISO']);
+    expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
+  });
+
+  it('shows delete only for remuxed sources and confirms before requesting deletion', () => {
+    const onDeleteSource = vi.fn();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(
+      <ScanPage
+        locale="en"
+        loading={false}
+        error={null}
+        sources={[longPathSource, secondSource]}
+        selectedSourceId={null}
+        remuxedSourceIds={[longPathSource.id]}
+        onScan={vi.fn()}
+        onSelectSource={vi.fn()}
+        onDeleteSource={onDeleteSource}
+        onNext={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText('Remuxed')).toHaveLength(1);
+    const deleteButton = screen.getByRole('button', { name: /delete source/i });
+    fireEvent.click(deleteButton);
+
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining(longPathSource.name));
+    expect(onDeleteSource).toHaveBeenCalledWith(longPathSource.id);
+    confirm.mockRestore();
   });
 });

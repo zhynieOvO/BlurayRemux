@@ -20,6 +20,7 @@ import {
   saveStoredWorkflowState,
   type PersistedWorkflowState,
 } from './workflowState';
+import { loadStoredRemuxedSourceIds, saveStoredRemuxedSourceIds } from './remuxedSources';
 
 export type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
 
@@ -38,6 +39,13 @@ function normalizeDraft(nextDraft: Draft, fallbackOutputDir = '/remux'): Draft {
 
 export function useRemuxWorkflow() {
   const [initialWorkflow] = useState(() => loadStoredWorkflowState());
+  const [remuxedSourceIds, setRemuxedSourceIds] = useState(() => loadStoredRemuxedSourceIds());
+  const remuxedSourceIdsRef = useRef(remuxedSourceIds);
+  const sourceIdByJobIdRef = useRef<Map<string, string>>(
+    initialWorkflow?.currentJobId && initialWorkflow.selectedSourceId
+      ? new Map([[initialWorkflow.currentJobId, initialWorkflow.selectedSourceId]])
+      : new Map()
+  );
   const [locale, setLocale] = useState<Locale>(() => loadStoredLocale());
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
   const authStatusRef = useRef<AuthStatus>('checking');
@@ -142,6 +150,23 @@ export function useRemuxWorkflow() {
     currentLogJobIdRef.current = null;
     currentLogOffsetRef.current = 0;
     currentLogTextRef.current = '';
+  };
+
+  const markSourceRemuxed = (sourceId: string) => {
+    if (remuxedSourceIdsRef.current.includes(sourceId)) {
+      return;
+    }
+    const next = [...remuxedSourceIdsRef.current, sourceId];
+    remuxedSourceIdsRef.current = next;
+    setRemuxedSourceIds(next);
+    saveStoredRemuxedSourceIds(next);
+  };
+
+  const unmarkSourceRemuxed = (sourceId: string) => {
+    const next = remuxedSourceIdsRef.current.filter((id) => id !== sourceId);
+    remuxedSourceIdsRef.current = next;
+    setRemuxedSourceIds(next);
+    saveStoredRemuxedSourceIds(next);
   };
 
   const persistWorkflowState = (jobId: string | null) => {
@@ -262,6 +287,16 @@ export function useRemuxWorkflow() {
       setCurrentJob(null);
       setCurrentJobLog('');
       return true;
+    }
+
+    if (nextJob.status === 'succeeded') {
+      const sourceId = sourceIdByJobIdRef.current.get(nextJob.id);
+      if (sourceId) {
+        markSourceRemuxed(sourceId);
+        sourceIdByJobIdRef.current.delete(nextJob.id);
+      }
+    } else if (nextJob.status === 'failed') {
+      sourceIdByJobIdRef.current.delete(nextJob.id);
     }
 
     if (nextJob.status === 'running') {
@@ -419,6 +454,29 @@ export function useRemuxWorkflow() {
     }
   };
 
+  const [deletingSourceId, setDeletingSourceId] = useState<string | null>(null);
+  const handleDeleteSource = async (sourceId: string) => {
+    if (currentJob?.status === 'running' || deletingSourceId !== null) {
+      return;
+    }
+
+    setDeletingSourceId(sourceId);
+    setScanError(null);
+    try {
+      await api.deleteSource(sourceId);
+      unmarkSourceRemuxed(sourceId);
+      await handleScan();
+    } catch (error) {
+      if (error instanceof UnauthorizedError) {
+        handleUnauthorized();
+        return;
+      }
+      setScanError(error instanceof Error ? error.message : text.app.scanFailed);
+    } finally {
+      setDeletingSourceId(null);
+    }
+  };
+
   const handleStartNextRemux = async () => {
     resetWorkflowState();
     setStep('scan');
@@ -525,6 +583,7 @@ export function useRemuxWorkflow() {
         audio: draft.audio,
         subtitles: draft.subtitles,
       });
+      sourceIdByJobIdRef.current.set(startedJob.id, selectedSource.id);
       trackCurrentWorkflowJob(startedJob.id);
       currentLogJobIdRef.current = startedJob.id;
       currentLogOffsetRef.current = 0;
@@ -608,6 +667,9 @@ export function useRemuxWorkflow() {
     currentStep,
     authStatus,
     sources,
+    remuxedSourceIds,
+    deletingSourceId,
+    handleDeleteSource,
     selectedSourceId,
     selectedSource,
     scanning,

@@ -64,9 +64,14 @@ type MessageSet = {
     clearSearch: string;
     sortByModified: string;
     sortByName: string;
+    sortBySize: string;
     noSearchMatches: string;
     typeBDMV: string;
     typeISO: string;
+    remuxedBadge: string;
+    deleteSource: string;
+    deletingSource: string;
+    deleteConfirm: (name: string) => string;
     selectSource: (name: string) => string;
   };
   bdinfo: {
@@ -238,9 +243,14 @@ export const messages: Record<Locale, MessageSet> = {
       clearSearch: '清除筛选',
       sortByModified: '最新修改',
       sortByName: '名称 A-Z',
+      sortBySize: '文件大小',
       noSearchMatches: '没有匹配的片源。',
       typeBDMV: 'BDMV',
       typeISO: 'ISO',
+      remuxedBadge: '已压制',
+      deleteSource: '删除片源',
+      deletingSource: '删除中…',
+      deleteConfirm: (name: string) => `确定删除已压制片源“${name}”及其文件吗？此操作无法撤销。`,
       selectSource: (name: string) => `选择 ${name}`,
     },
     bdinfo: {
@@ -410,9 +420,14 @@ export const messages: Record<Locale, MessageSet> = {
       clearSearch: 'Clear filter',
       sortByModified: 'Latest Modified',
       sortByName: 'Name A-Z',
+      sortBySize: 'File Size',
       noSearchMatches: 'No matching sources.',
       typeBDMV: 'BDMV',
       typeISO: 'ISO',
+      remuxedBadge: 'Remuxed',
+      deleteSource: 'Delete source',
+      deletingSource: 'Deleting…',
+      deleteConfirm: (name: string) => `Delete remuxed source “${name}” and its files? This cannot be undone.`,
       selectSource: (name: string) => `Select ${name}`,
     },
     bdinfo: {

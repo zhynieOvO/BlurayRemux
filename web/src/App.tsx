@@ -68,8 +68,11 @@ function App() {
           error={workflow.scanError}
           sources={workflow.sources}
           selectedSourceId={workflow.selectedSourceId}
+          remuxedSourceIds={workflow.remuxedSourceIds}
+          deletingSourceId={workflow.deletingSourceId}
           onScan={workflow.handleScan}
           onSelectSource={workflow.handleSourceSelect}
+          onDeleteSource={workflow.handleDeleteSource}
           onNext={() => workflow.goToStep('bdinfo')}
         />
       ) : null}

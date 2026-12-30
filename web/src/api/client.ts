@@ -159,6 +159,13 @@ export function createApiClient(basePath = '/api') {
       });
     },
 
+    async deleteSource(sourceId: string): Promise<void> {
+      await request<void>(`${basePath}/sources`, {
+        method: 'DELETE',
+        body: JSON.stringify({ sourceId }),
+      });
+    },
+
     async resolveSource(
       sourceId: string,
       rawText: string

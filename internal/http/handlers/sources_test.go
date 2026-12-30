@@ -133,6 +133,80 @@ func TestSourcesHandlerListReturnsEmptyJSONArrayWhenNoSourcesFound(t *testing.T)
 	}
 }
 
+func TestSourcesHandlerDeleteRemovesMarkedISO(t *testing.T) {
+	inputRoot := t.TempDir()
+	isoPath := filepath.Join(inputRoot, "Nightcrawler.iso")
+	if err := os.WriteFile(isoPath, []byte("iso"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h := NewSourcesHandler(inputRoot, "/remux", stubSourceScanner{items: []media.SourceEntry{{
+		ID: "Nightcrawler.iso", Name: "Nightcrawler", Path: isoPath, Type: media.SourceISO,
+	}}}, stubPlaylistInspector{})
+
+	req := httptest.NewRequest(http.MethodDelete, "/api/sources", strings.NewReader(`{"sourceId":"Nightcrawler.iso"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	h.Delete(w, req)
+
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusNoContent, w.Code, w.Body.String())
+	}
+	if _, err := os.Stat(isoPath); !os.IsNotExist(err) {
+		t.Fatalf("expected source file to be deleted, stat error=%v", err)
+	}
+}
+
+func TestSourcesHandlerDeleteRemovesBDMVDirectory(t *testing.T) {
+	inputRoot := t.TempDir()
+	discPath := filepath.Join(inputRoot, "Nightcrawler")
+	playlistPath := filepath.Join(discPath, "BDMV", "PLAYLIST")
+	if err := os.MkdirAll(playlistPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	h := NewSourcesHandler(inputRoot, "/remux", stubSourceScanner{items: []media.SourceEntry{{
+		ID: "Nightcrawler", Name: "Nightcrawler", Path: discPath, Type: media.SourceBDMV,
+	}}}, stubPlaylistInspector{})
+
+	req := httptest.NewRequest(http.MethodDelete, "/api/sources", strings.NewReader(`{"sourceId":"Nightcrawler"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	h.Delete(w, req)
+
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("expected status %d, got %d: %s", http.StatusNoContent, w.Code, w.Body.String())
+	}
+	if _, err := os.Stat(discPath); !os.IsNotExist(err) {
+		t.Fatalf("expected BDMV source directory to be deleted, stat error=%v", err)
+	}
+}
+
+func TestSourcesHandlerDeleteRejectsInputRootAndRunningRemux(t *testing.T) {
+	inputRoot := t.TempDir()
+	h := NewSourcesHandler(inputRoot, "/remux", stubSourceScanner{items: []media.SourceEntry{{
+		ID: "input", Name: "input", Path: inputRoot, Type: media.SourceBDMV,
+	}}}, stubPlaylistInspector{})
+	req := httptest.NewRequest(http.MethodDelete, "/api/sources", strings.NewReader(`{"sourceId":"input"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	h.Delete(w, req)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected input root deletion to be rejected with 400, got %d", w.Code)
+	}
+	if _, err := os.Stat(inputRoot); err != nil {
+		t.Fatalf("expected input root to remain, stat error=%v", err)
+	}
+
+	gateErrHandler := NewSourcesHandler(inputRoot, "/remux", stubSourceScanner{}, stubPlaylistInspector{})
+	gateErrHandler.ResolveGate = stubResolveGate{err: remux.ErrTaskAlreadyRunning}
+	req = httptest.NewRequest(http.MethodDelete, "/api/sources", strings.NewReader(`{"sourceId":"Nightcrawler.iso"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w = httptest.NewRecorder()
+	gateErrHandler.Delete(w, req)
+	if w.Code != http.StatusConflict {
+		t.Fatalf("expected deletion during a running remux to be rejected with 409, got %d", w.Code)
+	}
+}
+
 type resolveDeadlineRecorder struct {
 	*httptest.ResponseRecorder
 	writeDeadline time.Time

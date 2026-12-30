@@ -77,6 +77,7 @@ func New(cfg config.Config) (*App, error) {
 		Login:           authHandler.Login,
 		Session:         authHandler.Session,
 		SourcesList:     sourcesHandler.List,
+		SourcesDelete:   sourcesHandler.Delete,
 		SourcesResolve:  sourcesHandler.Resolve,
 		JobsCreate:      jobsHandler.Create,
 		JobsCurrent:     jobsHandler.Current,

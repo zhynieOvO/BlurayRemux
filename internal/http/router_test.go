@@ -49,6 +49,7 @@ func TestProtectedRoutesRejectAnonymousRequests(t *testing.T) {
 		path   string
 	}{
 		{http.MethodGet, "/api/sources"},
+		{http.MethodDelete, "/api/sources"},
 		{http.MethodPost, "/api/sources/resolve"},
 		{http.MethodPost, "/api/jobs"},
 		{http.MethodGet, "/api/jobs/current"},
@@ -77,6 +78,12 @@ func TestProtectedRoutesDispatchToConfiguredHandlers(t *testing.T) {
 			path:   "/api/sources",
 			wire:   func(d *Dependencies, h http.HandlerFunc) { d.SourcesList = h },
 			status: http.StatusOK,
+		},
+		{
+			method: http.MethodDelete,
+			path:   "/api/sources",
+			wire:   func(d *Dependencies, h http.HandlerFunc) { d.SourcesDelete = h },
+			status: http.StatusNoContent,
 		},
 		{
 			method: http.MethodPost,
@@ -247,6 +254,7 @@ func testDependencies(mutator func(*Dependencies)) Dependencies {
 		Login:           noop,
 		Session:         noop,
 		SourcesList:     noop,
+		SourcesDelete:   noop,
 		SourcesResolve:  noop,
 		JobsCreate:      noop,
 		JobsCurrent:     noop,

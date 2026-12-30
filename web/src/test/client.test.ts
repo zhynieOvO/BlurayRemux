@@ -62,6 +62,19 @@ describe('createApiClient', () => {
     await expect(client.listSources()).resolves.toEqual([]);
   });
 
+  it('deletes a source by id with the protected DELETE endpoint', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe('/api/sources');
+      expect(init?.method).toBe('DELETE');
+      expect(JSON.parse(String(init?.body))).toEqual({ sourceId: 'Disc 1/Film.iso' });
+      return new Response(null, { status: 204 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const client = createApiClient('/api');
+    await expect(client.deleteSource('Disc 1/Film.iso')).resolves.toBeUndefined();
+  });
+
   it('resolves source via POST /api/sources/resolve including special characters in sourceId', async () => {
     const parsedBdinfo = {
       playlistName: '00800.MPLS',

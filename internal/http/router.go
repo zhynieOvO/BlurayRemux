@@ -14,6 +14,7 @@ type Dependencies struct {
 	Session         http.HandlerFunc
 	SourcesList     http.HandlerFunc
 	SourcesResolve  http.HandlerFunc
+	SourcesDelete   http.HandlerFunc
 	JobsCreate      http.HandlerFunc
 	JobsCurrent     http.HandlerFunc
 	JobsCurrentStop http.HandlerFunc
@@ -37,6 +38,7 @@ func NewRouter(deps Dependencies) http.Handler {
 			protected.Use(deps.RequireAuth)
 		}
 		protected.Get("/api/sources", deps.SourcesList)
+		protected.Delete("/api/sources", deps.SourcesDelete)
 		protected.Post("/api/sources/resolve", deps.SourcesResolve)
 		protected.Post("/api/jobs", deps.JobsCreate)
 		protected.Get("/api/jobs/current", deps.JobsCurrent)

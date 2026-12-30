@@ -51,6 +51,10 @@ type resolveSourceRequest struct {
 	RawText  string `json:"rawText"`
 }
 
+type deleteSourceRequest struct {
+	SourceID string `json:"sourceId"`
+}
+
 type resolveDraft struct {
 	SourceID       string         `json:"sourceId"`
 	PlaylistName   string         `json:"playlistName"`
@@ -134,6 +138,74 @@ func (h *SourcesHandler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.writeScannedSources(w)
+}
+
+func (h *SourcesHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req deleteSourceRequest
+	if !decodeJSONBodyLimited(w, r, resolveSourceBodyLimit, &req) {
+		return
+	}
+	sourceID := strings.TrimSpace(req.SourceID)
+	if sourceID == "" {
+		apierror.Write(w, http.StatusBadRequest, "missing_source_id", "missing source id")
+		return
+	}
+
+	releaseResolve, err := h.beginResolve()
+	if err != nil {
+		switch {
+		case errors.Is(err, remux.ErrTaskAlreadyRunning):
+			apierror.Write(w, http.StatusConflict, "task_already_running", "cannot delete a source while remux is running")
+		case errors.Is(err, remux.ErrResolveInProgress):
+			apierror.Write(w, http.StatusConflict, "resolve_in_progress", "another source operation is in progress")
+		default:
+			apierror.Write(w, http.StatusInternalServerError, "source_delete_unavailable", "failed to start source deletion")
+		}
+		return
+	}
+	defer releaseResolve()
+
+	source, ok, err := resolveSourceEntry(h.Scanner, h.InputDir, sourceID)
+	if err != nil {
+		writeScanError(w, h.InputDir, err)
+		return
+	}
+	if !ok {
+		apierror.Write(w, http.StatusNotFound, "source_not_found", "source not found")
+		return
+	}
+	if source.Type != media.SourceBDMV && source.Type != media.SourceISO {
+		apierror.Write(w, http.StatusBadRequest, "unsupported_source_type", "only bdmv and iso sources can be deleted")
+		return
+	}
+	if !isPathWithinRoot(h.InputDir, source.Path) {
+		apierror.Write(w, http.StatusBadRequest, "invalid_source_path", "source path is outside input root")
+		return
+	}
+
+	rootPath, rootErr := filepath.EvalSymlinks(h.InputDir)
+	sourcePath, sourceErr := filepath.EvalSymlinks(source.Path)
+	if rootErr != nil || sourceErr != nil || filepath.Clean(rootPath) == filepath.Clean(sourcePath) {
+		apierror.Write(w, http.StatusBadRequest, "invalid_source_path", "input root cannot be deleted")
+		return
+	}
+
+	var removeErr error
+	if source.Type == media.SourceBDMV {
+		removeErr = os.RemoveAll(source.Path)
+	} else {
+		removeErr = os.Remove(source.Path)
+	}
+	if removeErr != nil {
+		apierror.Write(w, http.StatusInternalServerError, "source_delete_failed", "failed to delete source")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *SourcesHandler) Resolve(w http.ResponseWriter, r *http.Request) {

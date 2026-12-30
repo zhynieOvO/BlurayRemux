@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localeStorageKey } from '../i18n';
 import { useRemuxWorkflow } from '../useRemuxWorkflow';
 import { workflowStorageKey } from '../workflowState';
+import { remuxedSourcesStorageKey } from '../remuxedSources';
 
 const remuxCompletionAlertMock = vi.hoisted(() => ({
   playRemuxCompletionChime: vi.fn(() => Promise.resolve()),
@@ -679,6 +680,7 @@ describe('useRemuxWorkflow', () => {
       title: 'Remux completed',
       body: 'Output ready: Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
     });
+    expect(JSON.parse(window.localStorage.getItem(remuxedSourcesStorageKey) ?? '[]')).toEqual([source.id]);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1500);
