@@ -513,7 +513,7 @@ describe('App', () => {
         outputPath: `/remux/${expectedDefaultFilename}`,
         playlistName: '00800.MPLS',
         createdAt: '2026-03-29T12:00:00Z',
-        status: 'succeeded',
+        status: 'failed',
       },
       currentLog: '[2026-03-29T12:00:01Z] old log line',
       submittedJob: {

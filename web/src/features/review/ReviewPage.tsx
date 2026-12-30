@@ -99,7 +99,7 @@ export function ReviewPage({
   const isRunning = currentJob?.status === 'running';
   const isFinished = currentJob?.status === 'succeeded' || currentJob?.status === 'failed';
   const isSucceeded = currentJob?.status === 'succeeded';
-  const showStartButton = Boolean(draft) && !isRunning;
+  const showStartButton = Boolean(draft) && (!currentJob || currentJob.status === 'failed');
   const progressPercent =
     currentJob?.status === 'succeeded'
       ? 100
@@ -252,7 +252,7 @@ export function ReviewPage({
 
           {showStartButton ? (
             <Button
-              variant={isSucceeded ? 'subtle' : 'primary'}
+              variant="primary"
               onClick={() => void onSubmit()}
               disabled={submitting || startDisabled || stoppingJob}
             >

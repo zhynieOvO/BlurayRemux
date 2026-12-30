@@ -243,7 +243,7 @@ describe('ReviewPage', () => {
     );
     expect(screen.getByRole('button', { name: /stopping/i })).toBeDisabled();
 
-    // After succeeded, Start Next Remux appears on the right and Emergency Stop disappears
+    // After succeeded, only Start Next Remux appears on the right
     rerender(
       <ReviewPage
         locale="en"
@@ -265,7 +265,7 @@ describe('ReviewPage', () => {
       />
     );
     expect(screen.getByRole('button', { name: /start next remux/i })).toBeEnabled();
-    expect(screen.getByRole('button', { name: /start remux/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /start remux/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /emergency stop/i })).not.toBeInTheDocument();
 
     // After failed, both Start Next Remux and Start Remux (retry) are available
