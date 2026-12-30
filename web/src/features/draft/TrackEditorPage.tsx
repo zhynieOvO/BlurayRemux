@@ -183,7 +183,7 @@ export function TrackEditorPage({
             <col className="w-16" />
             <col className="w-16" />
           </colgroup>
-          <thead className="max-md:sr-only border-b border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.025]">
+          <thead className="max-md:sr-only border-b border-black/[0.06] dark:border-white/[0.08] bg-white/35 dark:bg-white/[0.035]">
             <tr>
               <th scope="col" className="px-3 py-2.5 text-left text-[11px] font-semibold text-[#6e6e73] dark:text-[#98989d]">
                 {text.editor.columns.drag}
@@ -265,7 +265,7 @@ export function TrackEditorPage({
                         aria-label={text.editor.moveUp(track.name)}
                         disabled={index === 0}
                         onClick={() => handleReorderByOffset(group, track.id, -1)}
-                        className="inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-md border border-black/10 dark:border-white/12 bg-white dark:bg-[#2c2c30] text-[#515154] dark:text-[#aeaeb2] hover:bg-[#f5f5f7] dark:hover:bg-[#36363b] hover:text-[#1d1d1f] dark:hover:text-[#f5f5f7] disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                        className="inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-full border border-white/80 dark:border-white/15 bg-white/75 dark:bg-white/[0.08] text-[#484d58] dark:text-[#b8c0d0] shadow-[0_1px_3px_rgba(15,35,70,0.06),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white dark:hover:bg-white/[0.14] hover:text-[#14171f] dark:hover:text-[#f5f7fc] disabled:opacity-35 disabled:pointer-events-none cursor-pointer transition-colors"
                       >
                         <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -274,7 +274,7 @@ export function TrackEditorPage({
                         aria-label={text.editor.moveDown(track.name)}
                         disabled={index === tracks.length - 1}
                         onClick={() => handleReorderByOffset(group, track.id, 1)}
-                        className="inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-md border border-black/10 dark:border-white/12 bg-white dark:bg-[#2c2c30] text-[#515154] dark:text-[#aeaeb2] hover:bg-[#f5f5f7] dark:hover:bg-[#36363b] hover:text-[#1d1d1f] dark:hover:text-[#f5f5f7] disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                        className="inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-full border border-white/80 dark:border-white/15 bg-white/75 dark:bg-white/[0.08] text-[#484d58] dark:text-[#b8c0d0] shadow-[0_1px_3px_rgba(15,35,70,0.06),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white dark:hover:bg-white/[0.14] hover:text-[#14171f] dark:hover:text-[#f5f7fc] disabled:opacity-35 disabled:pointer-events-none cursor-pointer transition-colors"
                       >
                         <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>

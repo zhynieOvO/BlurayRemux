@@ -375,7 +375,7 @@ export function ScanPage({
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={text.scan.searchPlaceholder}
                 aria-label={text.scan.searchPlaceholder}
-                className="mac-input h-9 pl-9 pr-8 text-base sm:text-[13px] appearance-none"
+                className="mac-input mac-input--pill h-9 pl-9 pr-8 text-base sm:text-[13px] appearance-none"
               />
               {searchQuery ? (
                 <button
@@ -604,10 +604,10 @@ export function ScanPage({
                     key={source.id}
                     data-selected={isSelected || undefined}
                     className={cn(
-                      'mac-card overflow-hidden transition-[border-color,box-shadow,background-color] duration-150',
+                      'mac-card overflow-hidden transition-[border-color,box-shadow,background-color,transform] duration-150',
                       isSelected
-                        ? 'border-[#0071e3] dark:border-[#0a84ff] bg-[#0071e3]/[0.035] dark:bg-[#0a84ff]/[0.1] ring-2 ring-[#0071e3]/18 dark:ring-[#0a84ff]/28'
-                        : 'hover:border-black/16 dark:hover:border-white/18'
+                        ? 'border-[#0071e3] dark:border-[#0a84ff] bg-[#0071e3]/[0.07] dark:bg-[#0a84ff]/[0.15] ring-2 ring-[#0071e3]/22 dark:ring-[#0a84ff]/34'
+                        : 'hover:border-white dark:hover:border-white/25'
                     )}
                   >
                     <label
@@ -693,7 +693,7 @@ export function ScanPage({
                     </label>
 
                     {isRemuxed && onDeleteSource ? (
-                      <div className="flex justify-end border-t border-black/[0.06] dark:border-white/[0.07] bg-black/[0.015] dark:bg-white/[0.02] px-4 py-2">
+                      <div className="flex justify-end border-t border-black/[0.06] dark:border-white/[0.08] bg-white/35 dark:bg-white/[0.03] px-4 py-2">
                         <Button
                           variant="danger"
                           size="sm"

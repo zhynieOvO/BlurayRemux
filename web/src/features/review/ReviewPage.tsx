@@ -299,9 +299,9 @@ export function ReviewPage({
           </div>
 
           {currentJob.outputPath ? (
-            <div className="rounded-xl bg-[#f2f2f7] dark:bg-[#161618] border border-black/[0.06] dark:border-white/[0.07] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-xs">
-              <span className="font-medium text-[#6e6e73] dark:text-[#98989d] shrink-0">{text.review.path}</span>
-              <span className="font-mono text-[#1d1d1f] dark:text-[#f5f5f7] break-all">{currentJob.outputPath}</span>
+            <div className="rounded-2xl bg-white/50 dark:bg-[#0e121b]/65 border border-white/65 dark:border-white/[0.1] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-xs">
+              <span className="font-medium text-[#666c7a] dark:text-[#96a0b4] shrink-0">{text.review.path}</span>
+              <span className="font-mono text-[#14171f] dark:text-[#f5f7fc] break-all">{currentJob.outputPath}</span>
             </div>
           ) : null}
 
@@ -339,17 +339,17 @@ export function ReviewPage({
           {currentJob.commandPreview ? (
             <div className="space-y-1.5">
               <h3 className="text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.commandPreview}</h3>
-              <pre className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#d1d1d6] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-40">
+              <pre className="rounded-2xl bg-[#121622]/90 dark:bg-[#0a0d15]/85 text-[#dbe3f2] border border-white/[0.1] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-40">
                 {currentJob.commandPreview}
               </pre>
             </div>
           ) : null}
 
           <div className="space-y-1.5">
-            <h3 className="text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.logOutput}</h3>
+            <h3 className="text-xs font-medium text-[#666c7a] dark:text-[#96a0b4]">{text.review.logOutput}</h3>
             <pre
               ref={logRef}
-              className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#f5f5f7] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72 sm:max-h-96"
+              className="rounded-2xl bg-[#121622]/90 dark:bg-[#0a0d15]/85 text-[#f2f5fa] border border-white/[0.1] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72 sm:max-h-96"
             >
               {currentLog || text.review.waitingForLogOutput}
             </pre>

@@ -24,20 +24,21 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange?.()}
       className={cn(
-        'relative inline-flex h-[22px] w-[38px] shrink-0 cursor-pointer items-center rounded-full p-[2px] transition-colors duration-150',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/45 dark:focus-visible:ring-[#0a84ff]/55 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#252528]',
+        'group relative inline-flex h-[24px] w-[42px] shrink-0 cursor-pointer items-center rounded-full p-[2px] border transition-[background-color,border-color,box-shadow] duration-200',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/45 dark:focus-visible:ring-[#0a84ff]/55 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#141824]',
         'disabled:cursor-not-allowed disabled:opacity-45',
         checked
-          ? 'bg-[#0071e3] dark:bg-[#0a84ff]'
-          : 'bg-black/[0.14] dark:bg-white/[0.18]',
+          ? 'bg-gradient-to-b from-[#1a8dff] to-[#006be0] border-white/30 shadow-[0_2px_8px_rgba(0,113,227,0.34),inset_0_1px_0_rgba(255,255,255,0.4)]'
+          : 'bg-black/[0.12] dark:bg-white/[0.14] border-white/55 dark:border-white/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)]',
         className
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
-          'pointer-events-none block h-[18px] w-[18px] rounded-full bg-white shadow-[0_1px_2.5px_rgba(0,0,0,0.24)] transition-transform duration-150',
-          checked ? 'translate-x-4' : 'translate-x-0'
+          'pointer-events-none block h-[18px] w-[20px] rounded-full bg-gradient-to-b from-white via-white/95 to-[#edf2fb] shadow-[0_2px_5px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,1)] transition-[transform,width] duration-200',
+          'group-active:w-[23px]',
+          checked ? 'translate-x-[16px] group-active:translate-x-[13px]' : 'translate-x-0'
         )}
       />
     </button>

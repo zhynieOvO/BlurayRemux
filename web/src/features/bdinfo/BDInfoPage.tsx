@@ -259,7 +259,7 @@ export function BDInfoPage({
           autoCapitalize="off"
           placeholder={text.bdinfo.placeholder}
           aria-label={text.bdinfo.placeholder}
-          className="mac-input min-h-60 sm:min-h-72 bg-[#f5f5f7]/65 dark:bg-[#161618] focus:bg-white dark:focus:bg-[#1c1c1e] p-3 sm:p-3.5 font-mono text-base sm:text-[12.5px] leading-relaxed resize-y"
+          className="mac-input min-h-60 sm:min-h-72 bg-white/55 dark:bg-[#0e121b]/65 focus:bg-white/85 dark:focus:bg-[#131824]/85 p-3 sm:p-3.5 font-mono text-base sm:text-[12.5px] leading-relaxed resize-y"
         />
 
         {loading ? (
@@ -305,7 +305,7 @@ export function BDInfoPage({
           <span>{text.bdinfo.sampleTitle}</span>
         </summary>
         <div className="px-3 sm:px-4 pb-3 sm:pb-4">
-          <pre className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#e5e5ea] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72">
+          <pre className="rounded-2xl bg-[#121622]/90 dark:bg-[#0a0d15]/85 text-[#e8edf6] border border-white/[0.1] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72">
             {sampleBDInfo}
           </pre>
         </div>
