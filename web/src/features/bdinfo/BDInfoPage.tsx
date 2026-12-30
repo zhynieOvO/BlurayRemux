@@ -28,6 +28,14 @@ type BDInfoPageProps = {
   onSubmit: () => Promise<void> | void;
 };
 
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
+}
+
 export function BDInfoPage({
   locale = 'zh',
   bdinfoText,
@@ -40,6 +48,10 @@ export function BDInfoPage({
   const text = getMessages(locale);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const pastedTimerRef = useRef<number | null>(null);
+  const onTextChangeRef = useRef(onTextChange);
+  onTextChangeRef.current = onTextChange;
+  const loadingRef = useRef(loading);
+  loadingRef.current = loading;
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState(false);
   const [clipboardNotice, setClipboardNotice] = useState<string | null>(null);
@@ -66,27 +78,80 @@ export function BDInfoPage({
     }, 1800);
   };
 
+  useEffect(() => {
+    const handleWindowPaste = (event: ClipboardEvent) => {
+      if (loadingRef.current || isEditableElement(event.target)) {
+        return;
+      }
+      const clipText = event.clipboardData?.getData('text/plain');
+      if (!clipText || !clipText.trim()) {
+        return;
+      }
+      event.preventDefault();
+      setClipboardNotice(null);
+      onTextChangeRef.current(clipText);
+      markPasted();
+      textareaRef.current?.focus();
+    };
+    window.addEventListener('paste', handleWindowPaste);
+    return () => {
+      window.removeEventListener('paste', handleWindowPaste);
+    };
+  }, []);
+
+  const readClipboardText = async (): Promise<string | null> => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) {
+      return null;
+    }
+    if (typeof navigator.clipboard.readText === 'function') {
+      return navigator.clipboard.readText();
+    }
+    if (typeof navigator.clipboard.read === 'function') {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        if (item.types.includes('text/plain')) {
+          const blob = await item.getType('text/plain');
+          return blob.text();
+        }
+      }
+      return '';
+    }
+    return null;
+  };
+
   const handlePasteFromClipboard = async () => {
     if (loading || pasting) {
       return;
     }
+
+    // Start clipboard read immediately inside the click gesture before state updates
+    // so strict browsers (e.g. Safari) preserve transient user activation.
+    const hasAsyncClipboard =
+      typeof navigator !== 'undefined' &&
+      Boolean(navigator.clipboard) &&
+      (typeof navigator.clipboard.readText === 'function' ||
+        typeof navigator.clipboard.read === 'function');
+
+    const readPromise = hasAsyncClipboard ? readClipboardText() : null;
     setClipboardNotice(null);
 
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
+    if (readPromise) {
       setPasting(true);
       try {
-        const clipText = await navigator.clipboard.readText();
-        if (!clipText.trim()) {
-          setClipboardNotice(text.bdinfo.clipboardEmpty);
+        const clipText = await readPromise;
+        if (clipText !== null) {
+          if (!clipText.trim()) {
+            setClipboardNotice(text.bdinfo.clipboardEmpty);
+            textareaRef.current?.focus();
+            return;
+          }
+          onTextChange(clipText);
+          markPasted();
           textareaRef.current?.focus();
           return;
         }
-        onTextChange(clipText);
-        markPasted();
-        textareaRef.current?.focus();
-        return;
       } catch {
-        // Fall back to focusing the textarea and guiding manual shortcut paste.
+        // Fall through to focus + explicit reason notice.
       } finally {
         setPasting(false);
       }
@@ -106,10 +171,14 @@ export function BDInfoPage({
           }
         }
       } catch {
-        // Ignore unsupported execCommand and show guidance below.
+        // Ignore unsupported execCommand and show clear guidance below.
       }
     }
-    setClipboardNotice(text.bdinfo.clipboardUnavailable);
+
+    const isInsecureHttp = typeof window !== 'undefined' && window.isSecureContext === false;
+    setClipboardNotice(
+      isInsecureHttp ? text.bdinfo.clipboardInsecureHttp : text.bdinfo.clipboardPermissionDenied
+    );
   };
 
   return (
@@ -163,6 +232,16 @@ export function BDInfoPage({
           </div>
         </div>
 
+        {clipboardNotice ? (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.06] dark:bg-[#ff9f0a]/[0.12] px-3.5 py-2.5 text-xs text-[#8f3f00] dark:text-[#ffd080]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#b25000] dark:text-[#ff9f0a]" aria-hidden="true" />
+            <span className="break-words">{clipboardNotice}</span>
+          </div>
+        ) : null}
+
         <textarea
           ref={textareaRef}
           value={bdinfoText}
@@ -182,16 +261,6 @@ export function BDInfoPage({
           aria-label={text.bdinfo.placeholder}
           className="mac-input min-h-60 sm:min-h-72 bg-[#f5f5f7]/65 dark:bg-[#161618] focus:bg-white dark:focus:bg-[#1c1c1e] p-3 sm:p-3.5 font-mono text-base sm:text-[12.5px] leading-relaxed resize-y"
         />
-
-        {clipboardNotice ? (
-          <div
-            role="status"
-            className="flex items-start gap-2 rounded-xl border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.06] dark:bg-[#ff9f0a]/[0.12] px-3.5 py-2.5 text-xs text-[#8f3f00] dark:text-[#ffd080]"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#b25000] dark:text-[#ff9f0a]" aria-hidden="true" />
-            <span className="break-words">{clipboardNotice}</span>
-          </div>
-        ) : null}
 
         {loading ? (
           <div

@@ -12,9 +12,17 @@ const source = {
 };
 
 const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+const originalSecureContextDescriptor = Object.getOwnPropertyDescriptor(window, 'isSecureContext');
 
 function mockClipboard(value: unknown) {
   Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value,
+  });
+}
+
+function mockSecureContext(value: boolean) {
+  Object.defineProperty(window, 'isSecureContext', {
     configurable: true,
     value,
   });
@@ -26,6 +34,9 @@ afterEach(() => {
   } else {
     // @ts-expect-error cleanup test-injected clipboard
     delete navigator.clipboard;
+  }
+  if (originalSecureContextDescriptor) {
+    Object.defineProperty(window, 'isSecureContext', originalSecureContextDescriptor);
   }
   vi.restoreAllMocks();
 });
@@ -108,16 +119,51 @@ describe('BDInfoPage', () => {
     });
     expect(onTextChange).not.toHaveBeenCalled();
 
+    mockSecureContext(true);
     mockClipboard({ readText: vi.fn().mockRejectedValue(new Error('NotAllowedError')) });
     fireEvent.click(screen.getByRole('button', { name: /paste clipboard/i }));
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(/ctrl\+v/i);
+      expect(screen.getByRole('status')).toHaveTextContent(/clipboard permission was denied/i);
     });
     const textarea = screen.getByPlaceholderText(/paste full bdinfo text/i);
     expect(document.activeElement).toBe(textarea);
 
+    mockSecureContext(false);
+    mockClipboard(undefined);
+    fireEvent.click(screen.getByRole('button', { name: /paste clipboard/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(/unsafely-treat-insecure-origin-as-secure/i);
+    });
+
     fireEvent.change(textarea, { target: { value: 'PLAYLIST REPORT' } });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('accepts global Ctrl+V paste events anywhere on the BDInfo page', () => {
+    const onTextChange = vi.fn();
+    render(
+      <BDInfoPage
+        locale="en"
+        source={source}
+        bdinfoText=""
+        parsed={null}
+        error={null}
+        loading={false}
+        onBack={vi.fn()}
+        onTextChange={onTextChange}
+        onSubmit={vi.fn()}
+      />
+    );
+
+    const pasteEvent = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
+      clipboardData: { getData: (type: string) => string };
+    };
+    pasteEvent.clipboardData = {
+      getData: (type: string) => (type === 'text/plain' ? 'PLAYLIST REPORT:\nName: 00800.MPLS' : ''),
+    };
+    window.dispatchEvent(pasteEvent);
+
+    expect(onTextChange).toHaveBeenCalledWith('PLAYLIST REPORT:\nName: 00800.MPLS');
   });
 
   it('updates and clears textarea content through onTextChange', () => {

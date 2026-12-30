@@ -81,7 +81,8 @@ type MessageSet = {
     pasteButton: string;
     pastedFeedback: string;
     clipboardEmpty: string;
-    clipboardUnavailable: string;
+    clipboardInsecureHttp: string;
+    clipboardPermissionDenied: string;
     clearButton: string;
     sampleTitle: string;
     playlistDetected: string;
@@ -262,7 +263,10 @@ export const messages: Record<Locale, MessageSet> = {
       pasteButton: '粘贴剪贴板',
       pastedFeedback: '已粘贴',
       clipboardEmpty: '剪贴板为空，请先复制 BDInfo 文本。',
-      clipboardUnavailable: '无法直接读取剪贴板（非 HTTPS 页面通常受浏览器限制），已定位输入框，请直接按 Ctrl+V / ⌘V 粘贴。',
+      clipboardInsecureHttp:
+        '当前为 HTTP 非加密页面，浏览器禁止网页直接读取剪贴板。请改用 HTTPS，或在 Chrome/Edge 打开 chrome://flags/#unsafely-treat-insecure-origin-as-secure 填入当前地址后重启浏览器；此刻也可直接按 Ctrl+V / ⌘V 粘贴。',
+      clipboardPermissionDenied:
+        '浏览器未允许读取剪贴板，请在地址栏左侧站点权限中开启「剪贴板」，或直接按 Ctrl+V / ⌘V 粘贴。',
       clearButton: '清空',
       sampleTitle: 'BDInfo 样例',
       playlistDetected: '已检测到 PLAYLIST REPORT',
@@ -441,7 +445,10 @@ export const messages: Record<Locale, MessageSet> = {
       pasteButton: 'Paste Clipboard',
       pastedFeedback: 'Pasted',
       clipboardEmpty: 'Clipboard is empty. Copy a BDInfo report first.',
-      clipboardUnavailable: 'Clipboard access requires browser permission or HTTPS. The field is focused—press Ctrl+V / ⌘V to paste.',
+      clipboardInsecureHttp:
+        'Browsers block clipboard reads on plain HTTP pages. Use HTTPS, or add this origin in chrome://flags/#unsafely-treat-insecure-origin-as-secure and relaunch; you can also press Ctrl+V / ⌘V now.',
+      clipboardPermissionDenied:
+        'Clipboard permission was denied. Allow Clipboard access in site settings, or press Ctrl+V / ⌘V to paste.',
       clearButton: 'Clear',
       sampleTitle: 'BDInfo Example',
       playlistDetected: 'PLAYLIST REPORT detected',
