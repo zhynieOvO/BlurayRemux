@@ -215,23 +215,23 @@ export const messages: Record<Locale, MessageSet> = {
       themeStyles: {
         macos: {
           name: 'macOS',
-          description: '经典苹果工作台与通透磨砂侧栏',
+          description: '左侧磨砂分栏 · 苹果卡片工作台',
         },
         cinema: {
           name: '影院暗金',
-          description: '后期调色间暖炭黑与琥珀金点缀',
+          description: '无侧栏宽屏时间轴 · 后期调色台',
         },
         linear: {
           name: 'Linear 极简',
-          description: '极细边框、纯净黑白灰与靛蓝微光',
+          description: '顶栏标签导航 · 单列高密度列表',
         },
         console: {
           name: '工业控制台',
-          description: '硬朗方角硬件面板与高识别信号橙',
+          description: '右侧硬件机架 · 实体方角按键',
         },
         paper: {
           name: '暖纸护眼',
-          description: '柔和暖米纸感底色与森系墨绿',
+          description: '居中书房版心 · 衬线标题与胶囊控件',
         },
       },
       backToScan: '返回扫描',
@@ -421,23 +421,23 @@ export const messages: Record<Locale, MessageSet> = {
       themeStyles: {
         macos: {
           name: 'macOS',
-          description: 'Classic Apple workbench with translucent sidebar',
+          description: 'Left frosted sidebar · grouped card workbench',
         },
         cinema: {
           name: 'Cinema Gold',
-          description: 'Color-suite charcoal with warm amber accents',
+          description: 'Widescreen top timeline · NLE color suite',
         },
         linear: {
           name: 'Linear Minimal',
-          description: 'Razor-thin borders, stark neutral, indigo aura',
+          description: 'Top tab bar · single-column dense issue list',
         },
         console: {
           name: 'Studio Console',
-          description: 'Crisp hardware corners with signal-orange accent',
+          description: 'Right hardware rack · tactile square controls',
         },
         paper: {
           name: 'Warm Paper',
-          description: 'Eye-friendly parchment surface and forest green',
+          description: 'Centered editorial desk · serif & capsule UI',
         },
       },
       backToScan: 'Back to Scan',

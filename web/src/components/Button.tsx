@@ -38,6 +38,8 @@ export function Button({
     <button
       type={type}
       className={cn(
+        'mac-btn',
+        `mac-btn--${variant}`,
         'inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-control)] font-medium whitespace-nowrap transition-[background-color,border-color,color,transform,box-shadow] duration-150 cursor-pointer select-none',
         'active:scale-[0.985]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg-canvas)]',

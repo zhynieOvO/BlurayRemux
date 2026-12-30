@@ -331,7 +331,7 @@ export function ScanPage({
         )
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="mac-source-toolbar flex flex-wrap items-center gap-2.5">
             <div className="relative flex-1 min-w-[13rem]">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6e6e73] dark:text-[#98989d]"
@@ -343,7 +343,7 @@ export function ScanPage({
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={text.scan.searchPlaceholder}
                 aria-label={text.scan.searchPlaceholder}
-                className="mac-input h-9 pl-9 pr-8 text-base sm:text-[13px] appearance-none"
+                className="mac-input mac-search-input h-9 pl-9 pr-8 text-base sm:text-[13px] appearance-none"
               />
               {searchQuery ? (
                 <button
@@ -434,7 +434,7 @@ export function ScanPage({
               ) : null}
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div className="mac-source-grid grid grid-cols-1 lg:grid-cols-2 gap-3">
               {visibleSources.map((source) => {
                 const isSelected = source.id === selectedSourceId;
                 const isRemuxed = remuxedSet.has(source.id);
@@ -443,14 +443,14 @@ export function ScanPage({
                     key={source.id}
                     data-selected={isSelected || undefined}
                     className={cn(
-                      'mac-card overflow-hidden transition-[border-color,box-shadow,background-color] duration-150',
+                      'mac-card mac-source-card overflow-hidden transition-[border-color,box-shadow,background-color] duration-150',
                       isSelected
                         ? 'mac-card--selected'
                         : 'hover:border-[var(--separator-strong)]'
                     )}
                   >
                     <label
-                      className="group relative flex flex-col gap-2.5 p-4 cursor-pointer"
+                      className="mac-source-card__body group relative flex flex-col gap-2.5 p-4 cursor-pointer"
                       onDoubleClick={() => {
                         if (!loading) {
                           onSelectSource(source.id);
@@ -467,7 +467,7 @@ export function ScanPage({
                         aria-label={text.scan.selectSource(source.name)}
                       />
 
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="mac-source-card__top flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span
                             className={cn(
@@ -484,7 +484,7 @@ export function ScanPage({
                             )}
                             {typeLabel(source.type)}
                           </span>
-                          <span className="text-xs font-medium text-[#515154] dark:text-[#aeaeb2] tabular-nums">
+                          <span className="text-xs font-medium text-[var(--ink-secondary)] tabular-nums">
                             {formatBytes(source.size)}
                           </span>
                         </div>
@@ -499,7 +499,7 @@ export function ScanPage({
                           <span
                             aria-hidden="true"
                             className={cn(
-                              'h-[18px] w-[18px] rounded-full border flex items-center justify-center transition-colors shrink-0',
+                              'mac-radio-dot h-[18px] w-[18px] rounded-full border flex items-center justify-center transition-colors shrink-0',
                               isSelected
                                 ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
                                 : 'border-[var(--separator-strong)] bg-[var(--bg-surface)] group-hover:border-[var(--ink-tertiary)]'
@@ -510,29 +510,29 @@ export function ScanPage({
                         </div>
                       </div>
 
-                      <div className="space-y-1 min-w-0">
+                      <div className="mac-source-card__copy space-y-1 min-w-0">
                         <div
-                          className="text-[14px] font-semibold text-[#1d1d1f] dark:text-[#f5f5f7] leading-snug break-all"
+                          className="mac-source-card__title text-[14px] font-semibold text-[var(--ink-primary)] leading-snug break-all"
                           title={source.name}
                         >
                           {source.name}
                         </div>
                         <div
-                          className="font-mono text-[11.5px] text-[#6e6e73] dark:text-[#98989d] leading-relaxed break-all"
+                          className="mac-source-card__path font-mono text-[11.5px] text-[var(--ink-tertiary)] leading-relaxed break-all"
                           title={source.path}
                         >
                           {source.path}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-[11.5px] text-[#6e6e73] dark:text-[#98989d] tabular-nums">
+                      <div className="mac-source-card__date flex items-center gap-1.5 text-[11.5px] text-[var(--ink-tertiary)] tabular-nums">
                         <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span>{formatModifiedDate(source.modifiedAt, locale)}</span>
                       </div>
                     </label>
 
                     {isRemuxed && onDeleteSource ? (
-                      <div className="flex justify-end border-t border-black/[0.06] dark:border-white/[0.07] bg-black/[0.015] dark:bg-white/[0.02] px-4 py-2">
+                      <div className="mac-source-card__footer flex justify-end border-t border-[var(--separator)] bg-black/[0.015] dark:bg-white/[0.02] px-4 py-2">
                         <Button
                           variant="danger"
                           size="sm"

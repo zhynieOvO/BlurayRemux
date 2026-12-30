@@ -313,7 +313,7 @@ export function ReviewPage({
               </strong>
             </div>
             <div
-              className="h-2.5 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.1] overflow-hidden"
+              className="mac-progress-track h-2.5 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.1] overflow-hidden"
               role="progressbar"
               aria-label={text.review.progress}
               aria-valuemin={0}
@@ -322,7 +322,7 @@ export function ReviewPage({
             >
               <div
                 className={cn(
-                  'h-full rounded-full transition-[width] duration-300',
+                  'mac-progress-fill h-full rounded-full transition-[width] duration-300',
                   currentJob.status === 'succeeded' && 'bg-[#1a7f37] dark:bg-[#30d158]',
                   currentJob.status === 'failed' && 'bg-[#d70015] dark:bg-[#ff453a]',
                   currentJob.status === 'running' && 'bg-[var(--accent)] mac-progress-bar__sheen'
@@ -339,7 +339,7 @@ export function ReviewPage({
           {currentJob.commandPreview ? (
             <div className="space-y-1.5">
               <h3 className="text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.commandPreview}</h3>
-              <pre className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#d1d1d6] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-40">
+              <pre className="mac-console-pre rounded-xl bg-[var(--bg-console)] text-[var(--ink-console)] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-40">
                 {currentJob.commandPreview}
               </pre>
             </div>
@@ -349,7 +349,7 @@ export function ReviewPage({
             <h3 className="text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.logOutput}</h3>
             <pre
               ref={logRef}
-              className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#f5f5f7] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72 sm:max-h-96"
+              className="mac-console-pre rounded-xl bg-[var(--bg-console)] text-[var(--ink-console)] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72 sm:max-h-96"
             >
               {currentLog || text.review.waitingForLogOutput}
             </pre>

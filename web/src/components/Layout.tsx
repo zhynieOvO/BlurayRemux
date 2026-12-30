@@ -53,6 +53,7 @@ export function Layout({
   const text = getMessages(locale);
   const buildTime = import.meta.env.VITE_BUILD_TIME || text.layout.buildTimeFallback;
   const activeIndex = steps.indexOf(currentStep);
+  const isTopNavStyle = themeStyle === 'cinema' || themeStyle === 'linear' || themeStyle === 'paper';
   const contextFields = [
     { key: 'source', value: context.source, icon: Disc, label: text.layout.contextLabels.source },
     { key: 'playlist', value: context.playlist, icon: ListVideo, label: text.layout.contextLabels.playlist },
@@ -62,7 +63,7 @@ export function Layout({
   const showContextStrip = (currentStep !== 'scan' && contextFields.length > 0) || showTask;
 
   return (
-    <div className="mac-shell">
+    <div className="mac-shell" data-layout={themeStyle}>
       <a className="mac-shell__skip" href="#workbench-main">
         {text.workbench.skipToMain}
       </a>
@@ -83,7 +84,7 @@ export function Layout({
               const isCompleted = index < activeIndex && isUnlocked;
 
               return (
-                <li key={step}>
+                <li key={step} className="mac-nav__entry">
                   <button
                     type="button"
                     className="mac-nav__item"
@@ -107,17 +108,19 @@ export function Layout({
           </ol>
         </nav>
 
-        <footer className="mac-sidebar__engine">
-          <div className="mac-sidebar__engine-row">
-            <span className="mac-sidebar__engine-dot" aria-hidden="true" />
-            <span>MakeMKV</span>
-            <span className="font-normal text-[#6e6e73] dark:text-[#98989d]">· {text.workbench.directCopy}</span>
-          </div>
-          <span className="mac-sidebar__engine-sub">{text.workbench.engineSub}</span>
-          <div className="mac-sidebar__build">
-            {text.layout.buildTimeTitle}: {buildTime}
-          </div>
-        </footer>
+        {!isTopNavStyle ? (
+          <footer className="mac-sidebar__engine">
+            <div className="mac-sidebar__engine-row">
+              <span className="mac-sidebar__engine-dot" aria-hidden="true" />
+              <span>MakeMKV</span>
+              <span className="font-normal text-[var(--ink-tertiary)]">· {text.workbench.directCopy}</span>
+            </div>
+            <span className="mac-sidebar__engine-sub">{text.workbench.engineSub}</span>
+            <div className="mac-sidebar__build">
+              {text.layout.buildTimeTitle}: {buildTime}
+            </div>
+          </footer>
+        ) : null}
       </aside>
 
       <header className="mac-toolbar">
@@ -175,6 +178,22 @@ export function Layout({
         ) : null}
         {children}
       </main>
+
+      {isTopNavStyle ? (
+        <footer className="mac-statusbar">
+          <div className="mac-statusbar__inner">
+            <div className="mac-statusbar__engine">
+              <span className="mac-sidebar__engine-dot" aria-hidden="true" />
+              <span className="font-semibold text-[var(--ink-primary)]">MakeMKV</span>
+              <span>· {text.workbench.directCopy}</span>
+              <span className="hidden sm:inline opacity-75">· {text.workbench.engineSub}</span>
+            </div>
+            <div className="mac-statusbar__build">
+              {text.layout.buildTimeTitle}: {buildTime}
+            </div>
+          </div>
+        </footer>
+      ) : null}
     </div>
   );
 }
