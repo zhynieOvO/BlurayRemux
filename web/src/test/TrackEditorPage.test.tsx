@@ -100,7 +100,7 @@ describe('TrackEditorPage', () => {
     ]);
     expect(
       within(subtitleTable).getAllByRole('columnheader').map((header) => header.textContent?.trim())
-    ).toEqual(['Move', 'ID', 'Track', 'Language', 'Include', 'Default', 'Forced']);
+    ).toEqual(['Move', 'ID', 'Track', 'Language', 'Include', 'Default']);
 
     expect(screen.getByText('A1')).toBeInTheDocument();
     expect(screen.getByText('A2')).toBeInTheDocument();
@@ -416,7 +416,7 @@ describe('TrackEditorPage', () => {
     expect(screen.getAllByText('2 / 2')).toHaveLength(2);
   });
 
-  it('renders resolve warnings, filename validation/reset, reorder buttons, select-all, and forced switch', () => {
+  it('renders resolve warnings, filename validation/reset, reorder buttons, and select-all', () => {
     const onChange = vi.fn();
     const onResetFilename = vi.fn();
     render(
@@ -470,14 +470,7 @@ describe('TrackEditorPage', () => {
         ],
       })
     );
-
-    onChange.mockClear();
-    fireEvent.click(screen.getByRole('switch', { name: /forced english pgs/i }));
-    expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        subtitles: [expect.objectContaining({ id: 'S1', forced: true }), expect.objectContaining({ id: 'S2' })],
-      })
-    );
+    expect(screen.queryByRole('switch', { name: /forced/i })).not.toBeInTheDocument();
   });
 
   it('localizes resolve warnings in Chinese and English including video_dv_mismatch', () => {

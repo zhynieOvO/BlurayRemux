@@ -36,5 +36,4 @@ type SubtitleTrack struct {
 	Language    string `json:"language"`
 	Default     bool   `json:"default"`
 	Selected    bool   `json:"selected"`
-	Forced      bool   `json:"forced,omitempty"`
 }

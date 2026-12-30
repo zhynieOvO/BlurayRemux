@@ -40,7 +40,6 @@ export type DraftTrack = {
   codecLabel?: string;
   selected: boolean;
   default: boolean;
-  forced?: boolean;
 };
 
 export type Draft = {

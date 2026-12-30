@@ -71,7 +71,6 @@ describe('createApiClient', () => {
           language: 'eng',
           selected: true,
           default: false,
-          forced: true,
         },
       ],
     };

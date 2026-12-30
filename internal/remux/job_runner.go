@@ -407,7 +407,6 @@ func buildDirectExportSpec(draft Draft, targetTitle guiserver.Title, targetIdx i
 			Name:       &name,
 			Language:   &lang,
 			Default:    track.Default,
-			Forced:     track.Forced,
 		})
 	}
 

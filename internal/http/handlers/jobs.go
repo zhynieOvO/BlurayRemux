@@ -55,7 +55,6 @@ type jobTrackInput struct {
 	CodecLabel  string `json:"codecLabel,omitempty"`
 	Default     bool   `json:"default"`
 	Selected    bool   `json:"selected"`
-	Forced      bool   `json:"forced,omitempty"`
 }
 
 const createJobBodyLimit = 2 << 20
@@ -224,7 +223,6 @@ func (h *JobsHandler) Create(w http.ResponseWriter, r *http.Request) {
 			Language:    track.Language,
 			Default:     track.Default,
 			Selected:    track.Selected,
-			Forced:      track.Forced,
 		})
 	}
 

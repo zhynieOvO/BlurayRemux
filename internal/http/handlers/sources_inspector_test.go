@@ -870,7 +870,6 @@ func TestMakeMKVPlaylistInspectorFiltersCoreAudioForcedSubtitlesAndMapsInspectio
 			Language:    "chi",
 			Selected:    true,
 			Default:     true,
-			Forced:      true,
 		},
 		{
 			ID:          "S2",
@@ -879,7 +878,6 @@ func TestMakeMKVPlaylistInspectorFiltersCoreAudioForcedSubtitlesAndMapsInspectio
 			Language:    "eng",
 			Selected:    true,
 			Default:     false,
-			Forced:      false,
 		},
 	}
 	if !reflect.DeepEqual(inspection.Subtitles, wantSubtitles) {

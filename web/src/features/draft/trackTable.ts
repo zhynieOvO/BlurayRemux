@@ -31,19 +31,6 @@ export function toggleTrackSelected(tracks: DraftTrack[], trackId: string): Draf
       ...track,
       selected,
       default: selected ? track.default : false,
-      forced: selected ? track.forced : false,
-    };
-  });
-}
-
-export function toggleTrackForced(tracks: DraftTrack[], trackId: string): DraftTrack[] {
-  return tracks.map((track) => {
-    if (track.id !== trackId || !track.selected) {
-      return track;
-    }
-    return {
-      ...track,
-      forced: !track.forced,
     };
   });
 }
@@ -53,7 +40,6 @@ export function setAllTracksSelected(tracks: DraftTrack[], selected: boolean): D
     ...track,
     selected,
     default: selected ? track.default : false,
-    forced: selected ? track.forced : false,
   }));
 }
 

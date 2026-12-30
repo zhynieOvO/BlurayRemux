@@ -618,7 +618,7 @@ func TestSourcesHandlerResolveSerializesEmptyTracksAsJSONArraysAndOmitsLegacyCac
 	}
 }
 
-func TestSourcesHandlerResolvePreservesTrackAlignmentAndForcedSubtitles(t *testing.T) {
+func TestSourcesHandlerResolvePreservesTrackAlignment(t *testing.T) {
 	inputRoot := t.TempDir()
 	sourceID := "AlignedDisc"
 	sourcePath := filepath.Join(inputRoot, sourceID)
@@ -638,9 +638,9 @@ func TestSourcesHandlerResolvePreservesTrackAlignmentAndForcedSubtitles(t *testi
 				{ID: "A3", Name: "Track 3", Language: "eng", Selected: true, Default: false, SourceIndex: 2},
 			},
 			Subtitles: []resolveTrack{
-				{ID: "S1", Name: "Subtitle 1", Language: "chi", Selected: true, Default: true, SourceIndex: 0, Forced: true},
-				{ID: "S2", Name: "Subtitle 2", Language: "spa", Selected: true, Default: false, SourceIndex: 1, Forced: false},
-				{ID: "S3", Name: "Subtitle 3", Language: "eng", Selected: true, Default: false, SourceIndex: 2, Forced: false},
+				{ID: "S1", Name: "Subtitle 1", Language: "chi", Selected: true, Default: true, SourceIndex: 0},
+				{ID: "S2", Name: "Subtitle 2", Language: "spa", Selected: true, Default: false, SourceIndex: 1},
+				{ID: "S3", Name: "Subtitle 3", Language: "eng", Selected: true, Default: false, SourceIndex: 2},
 			},
 		},
 	})
@@ -665,8 +665,7 @@ func TestSourcesHandlerResolvePreservesTrackAlignmentAndForcedSubtitles(t *testi
 				Name string `json:"name"`
 			} `json:"audio"`
 			Subtitles []struct {
-				Name   string `json:"name"`
-				Forced bool   `json:"forced"`
+				Name string `json:"name"`
 			} `json:"subtitles"`
 		} `json:"draft"`
 	}
@@ -678,9 +677,6 @@ func TestSourcesHandlerResolvePreservesTrackAlignmentAndForcedSubtitles(t *testi
 	}
 	if got := []string{body.Draft.Subtitles[0].Name, body.Draft.Subtitles[1].Name, body.Draft.Subtitles[2].Name}; !equalStringSlices(got, []string{"国配简体特效", "Spanish", "SDH"}) {
 		t.Fatalf("expected aligned subtitle labels, got %+v", got)
-	}
-	if !body.Draft.Subtitles[0].Forced {
-		t.Fatalf("expected forced subtitle to stay forced in resolve response, got %+v", body.Draft.Subtitles[0])
 	}
 }
 

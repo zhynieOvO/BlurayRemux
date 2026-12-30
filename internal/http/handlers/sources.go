@@ -94,7 +94,6 @@ type resolveTrack struct {
 	CodecLabel  string `json:"codecLabel,omitempty"`
 	Selected    bool   `json:"selected"`
 	Default     bool   `json:"default"`
-	Forced      bool   `json:"forced,omitempty"`
 }
 
 type PlaylistInspector interface {
@@ -752,8 +751,8 @@ func (i MakeMKVPlaylistInspector) Inspect(ctx context.Context, sourcePath, playl
 		PlaylistName: resolvedPlaylist,
 		AngleCount:   matchCount,
 		Video:        guiserver.CollectVisibleVideo(title),
-		Audio:        makeResolveTracks(audio, true, false),
-		Subtitles:    makeResolveTracks(subtitles, false, true),
+		Audio:        makeResolveTracks(audio, true),
+		Subtitles:    makeResolveTracks(subtitles, false),
 	}
 	return inspection, nil
 }
@@ -805,7 +804,7 @@ func normalizePlaylistName(value string) string {
 	return strings.ToUpper(trimmed)
 }
 
-func makeResolveTracks(tracks []guiserver.VisibleTrack, includeCodec, includeForced bool) []resolveTrack {
+func makeResolveTracks(tracks []guiserver.VisibleTrack, includeCodec bool) []resolveTrack {
 	resolved := make([]resolveTrack, 0, len(tracks))
 	for _, track := range tracks {
 		item := resolveTrack{
@@ -818,9 +817,6 @@ func makeResolveTracks(tracks []guiserver.VisibleTrack, includeCodec, includeFor
 		}
 		if includeCodec {
 			item.CodecLabel = track.CodecLabel
-		}
-		if includeForced {
-			item.Forced = track.Forced
 		}
 		resolved = append(resolved, item)
 	}

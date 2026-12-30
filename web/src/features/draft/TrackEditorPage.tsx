@@ -23,7 +23,6 @@ import {
   moveTrackRow,
   setAllTracksSelected,
   setExclusiveDefault,
-  toggleTrackForced,
   toggleTrackSelected,
 } from './trackTable';
 
@@ -183,7 +182,6 @@ export function TrackEditorPage({
             {isAudioTable ? <col className="w-44" /> : null}
             <col className="w-16" />
             <col className="w-16" />
-            {!isAudioTable ? <col className="w-16" /> : null}
           </colgroup>
           <thead className="max-md:sr-only border-b border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.025]">
             <tr>
@@ -210,11 +208,6 @@ export function TrackEditorPage({
               <th scope="col" className="px-3 py-2.5 text-center text-[11px] font-semibold text-[#6e6e73] dark:text-[#98989d]">
                 {text.editor.columns.default}
               </th>
-              {!isAudioTable ? (
-                <th scope="col" className="px-3 py-2.5 text-center text-[11px] font-semibold text-[#6e6e73] dark:text-[#98989d]">
-                  {text.editor.columns.forced}
-                </th>
-              ) : null}
             </tr>
           </thead>
           <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.07] max-md:block">
@@ -365,14 +358,7 @@ export function TrackEditorPage({
                     </td>
                   ) : null}
 
-                  <td
-                    className={cn(
-                      'md:px-3 md:py-2.5 md:text-center max-md:order-6',
-                      isAudioTable
-                        ? 'max-md:col-span-6 max-md:flex max-md:items-center max-md:justify-between max-md:rounded-lg max-md:bg-black/[0.03] dark:max-md:bg-white/[0.04] max-md:px-2.5 max-md:py-1.5'
-                        : 'max-md:col-span-4 max-md:flex max-md:flex-col max-md:items-center max-md:gap-1 max-md:rounded-lg max-md:bg-black/[0.03] dark:max-md:bg-white/[0.04] max-md:px-2 max-md:py-1.5'
-                    )}
-                  >
+                  <td className="md:px-3 md:py-2.5 md:text-center max-md:order-6 max-md:col-span-6 max-md:flex max-md:items-center max-md:justify-between max-md:rounded-lg max-md:bg-black/[0.03] dark:max-md:bg-white/[0.04] max-md:px-2.5 max-md:py-1.5">
                     <span className="md:hidden text-[11px] font-medium text-[#6e6e73] dark:text-[#98989d]">
                       {text.editor.columns.include}
                     </span>
@@ -389,14 +375,7 @@ export function TrackEditorPage({
                     />
                   </td>
 
-                  <td
-                    className={cn(
-                      'md:px-3 md:py-2.5 md:text-center max-md:order-6',
-                      isAudioTable
-                        ? 'max-md:col-span-6 max-md:flex max-md:items-center max-md:justify-between max-md:rounded-lg max-md:bg-black/[0.03] dark:max-md:bg-white/[0.04] max-md:px-2.5 max-md:py-1.5'
-                        : 'max-md:col-span-4 max-md:flex max-md:flex-col max-md:items-center max-md:gap-1 max-md:rounded-lg max-md:bg-black/[0.03] dark:max-md:bg-white/[0.04] max-md:px-2 max-md:py-1.5'
-                    )}
-                  >
+                  <td className="md:px-3 md:py-2.5 md:text-center max-md:order-6 max-md:col-span-6 max-md:flex max-md:items-center max-md:justify-between max-md:rounded-lg max-md:bg-black/[0.03] dark:max-md:bg-white/[0.04] max-md:px-2.5 max-md:py-1.5">
                     <span className="md:hidden text-[11px] font-medium text-[#6e6e73] dark:text-[#98989d]">
                       {text.editor.columns.default}
                     </span>
@@ -413,20 +392,6 @@ export function TrackEditorPage({
                       }}
                     />
                   </td>
-
-                  {!isAudioTable ? (
-                    <td className="md:px-3 md:py-2.5 md:text-center max-md:order-6 max-md:col-span-4 max-md:flex max-md:flex-col max-md:items-center max-md:gap-1 max-md:rounded-lg max-md:bg-black/[0.03] dark:max-md:bg-white/[0.04] max-md:px-2 max-md:py-1.5">
-                      <span className="md:hidden text-[11px] font-medium text-[#6e6e73] dark:text-[#98989d]">
-                        {text.editor.columns.forced}
-                      </span>
-                      <Switch
-                        aria-label={text.editor.forced(track.name)}
-                        checked={Boolean(track.forced)}
-                        disabled={!track.selected}
-                        onChange={() => updateSubtitles(toggleTrackForced(draft.subtitles, track.id))}
-                      />
-                    </td>
-                  ) : null}
                 </tr>
               );
             })}

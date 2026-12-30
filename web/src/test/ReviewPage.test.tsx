@@ -239,7 +239,7 @@ describe('ReviewPage', () => {
     expect(screen.getByRole('button', { name: /stopping/i })).toBeDisabled();
   });
 
-  it('renders selected audio and subtitle tracks with default and forced badges', () => {
+  it('renders selected audio and subtitle tracks with default badge', () => {
     const draft: Draft = {
       ...baseDraft,
       audio: [
@@ -254,7 +254,6 @@ describe('ReviewPage', () => {
           language: 'eng',
           selected: true,
           default: false,
-          forced: true,
         },
       ],
     };
@@ -283,7 +282,7 @@ describe('ReviewPage', () => {
     expect(screen.queryByText('Unused Audio')).not.toBeInTheDocument();
     expect(screen.getByText('English PGS')).toBeInTheDocument();
     expect(screen.getByText('default')).toBeInTheDocument();
-    expect(screen.getByText('forced')).toBeInTheDocument();
+    expect(screen.queryByText('forced')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start next remux/i })).toBeEnabled();
     expect(screen.queryByText(/current task/i)).not.toBeInTheDocument();
   });

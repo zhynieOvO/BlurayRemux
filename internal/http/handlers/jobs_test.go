@@ -93,7 +93,7 @@ func TestJobsHandlerCreateReturnsAcceptedTaskForBDMV(t *testing.T) {
 		"title":"Nightcrawler",
 		"video":{"name":"HEVC / 2160p / DV.HDR (P7 FEL)","codec":"HEVC","resolution":"2160p","hdrType":"DV.HDR","dvProfile":"P7 FEL"},
 		"audio":[{"id":"A1","sourceIndex":0,"name":"English Atmos","language":"eng","codecLabel":"TrueHD.7.1","default":true,"selected":true}],
-		"subtitles":[{"id":"S1","sourceIndex":1,"name":"Chinese","language":"chi","default":true,"selected":true,"forced":true}]
+		"subtitles":[{"id":"S1","sourceIndex":1,"name":"Chinese","language":"chi","default":true,"selected":true}]
 	}`
 	req := httptest.NewRequest(http.MethodPost, "/api/jobs", strings.NewReader(reqBody))
 	req.Header.Set("Content-Type", "application/json")
@@ -136,7 +136,7 @@ func TestJobsHandlerCreateReturnsAcceptedTaskForBDMV(t *testing.T) {
 	if len(manager.startReq.Draft.Audio) != 1 || manager.startReq.Draft.Audio[0].SourceIndex != 0 {
 		t.Fatalf("unexpected draft audio: %+v", manager.startReq.Draft.Audio)
 	}
-	if len(manager.startReq.Draft.Subtitles) != 1 || !manager.startReq.Draft.Subtitles[0].Forced {
+	if len(manager.startReq.Draft.Subtitles) != 1 || !manager.startReq.Draft.Subtitles[0].Default || manager.startReq.Draft.Subtitles[0].SourceIndex != 1 {
 		t.Fatalf("unexpected draft subtitles: %+v", manager.startReq.Draft.Subtitles)
 	}
 }

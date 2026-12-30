@@ -663,7 +663,7 @@ func TestJobRunnerCommandPreviewShowsPropEditHintOnlyForSelectedChineseTracks(t 
 func TestBuildExecutionDraftPreservesSourceIndexesAndClonesSlices(t *testing.T) {
 	runner := NewJobRunner()
 	inAudio := []AudioTrack{{ID: "A1", SourceIndex: 0, Name: "English Atmos", Language: "eng", CodecLabel: "TrueHD.7.1", Default: true, Selected: true}}
-	inSubs := []SubtitleTrack{{ID: "S1", SourceIndex: 1, Name: "English", Language: "eng", Default: false, Selected: true, Forced: true}}
+	inSubs := []SubtitleTrack{{ID: "S1", SourceIndex: 1, Name: "English", Language: "eng", Default: false, Selected: true}}
 	req := StartRequest{
 		SourceType:   "bdmv",
 		SourceName:   "Disc",
@@ -794,7 +794,7 @@ func TestBuildDirectExportSpecPreservesSliceOrderAndValidatesSourceIndex(t *test
 		},
 		Subtitles: []SubtitleTrack{
 			{ID: "S1", SourceIndex: 0, Name: "English PGS", Language: "eng", Selected: false},
-			{ID: "S2", SourceIndex: 1, Name: "Chinese PGS", Language: "chi", Default: true, Forced: true, Selected: true},
+			{ID: "S2", SourceIndex: 1, Name: "Chinese PGS", Language: "chi", Default: true, Selected: true},
 		},
 	}
 
@@ -819,7 +819,7 @@ func TestBuildDirectExportSpecPreservesSliceOrderAndValidatesSourceIndex(t *test
 		t.Fatalf("unexpected second track spec: %+v", spec.Tracks[1])
 	}
 	// Unselected subtitle SourceIndex=0 skipped; SourceIndex=1 maps to track index 6 (skipping hidden forced track 5).
-	if spec.Tracks[2].Handle != 0x2006 || *spec.Tracks[2].TrackIndex != 6 || !spec.Tracks[2].Default || !spec.Tracks[2].Forced {
+	if spec.Tracks[2].Handle != 0x2006 || *spec.Tracks[2].TrackIndex != 6 || !spec.Tracks[2].Default || spec.Tracks[2].Forced {
 		t.Fatalf("unexpected subtitle track spec: %+v", spec.Tracks[2])
 	}
 
@@ -1089,7 +1089,7 @@ func TestJobRunnerExecuteSubprocessGuiserverAndPropEditBDMVSuccess(t *testing.T)
 			},
 			Subtitles: []SubtitleTrack{
 				{ID: "S1", SourceIndex: 0, Name: "English PGS", Language: "eng", Selected: false},
-				{ID: "S2", SourceIndex: 1, Name: "简体中文", Language: "chi", Default: true, Forced: true, Selected: true},
+				{ID: "S2", SourceIndex: 1, Name: "简体中文", Language: "chi", Default: true, Selected: true},
 			},
 		},
 	}

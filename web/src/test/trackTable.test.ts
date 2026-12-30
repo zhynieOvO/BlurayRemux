@@ -5,7 +5,6 @@ import {
   moveTrackRow,
   setAllTracksSelected,
   setExclusiveDefault,
-  toggleTrackForced,
   toggleTrackSelected,
 } from '../features/draft/trackTable';
 
@@ -50,30 +49,26 @@ describe('trackTable helpers', () => {
     expect(cleared.every((track) => !track.default)).toBe(true);
   });
 
-  it('clears default and forced when a track is deselected', () => {
+  it('clears default when a track is deselected', () => {
     const next = toggleTrackSelected(
-      [{ id: 'S1', sourceIndex: 0, name: 'English', language: 'eng', selected: true, default: true, forced: true }],
+      [{ id: 'S1', sourceIndex: 0, name: 'English', language: 'eng', selected: true, default: true }],
       'S1',
     );
     expect(next[0].selected).toBe(false);
     expect(next[0].default).toBe(false);
-    expect(next[0].forced).toBe(false);
   });
 
-  it('toggles forced only when selected and supports select-all / deselect-all', () => {
+  it('supports select-all and deselect-all', () => {
     const tracks = [
-      { id: 'S1', sourceIndex: 0, name: 'Chi', language: 'chi', selected: true, default: true, forced: false },
-      { id: 'S2', sourceIndex: 1, name: 'Eng', language: 'eng', selected: false, default: false, forced: false },
+      { id: 'S1', sourceIndex: 0, name: 'Chi', language: 'chi', selected: true, default: true },
+      { id: 'S2', sourceIndex: 1, name: 'Eng', language: 'eng', selected: false, default: false },
     ];
-    const toggled = toggleTrackForced(toggleTrackForced(tracks, 'S1'), 'S2');
-    expect(toggled[0].forced).toBe(true);
-    expect(toggled[1].forced).toBe(false);
 
-    const allSelected = setAllTracksSelected(toggled, true);
+    const allSelected = setAllTracksSelected(tracks, true);
     expect(allSelected.every((track) => track.selected)).toBe(true);
 
     const allCleared = setAllTracksSelected(allSelected, false);
-    expect(allCleared.every((track) => !track.selected && !track.default && !track.forced)).toBe(true);
+    expect(allCleared.every((track) => !track.selected && !track.default)).toBe(true);
   });
 
   it('matches Chinese language codes across ISO and zh variants', () => {

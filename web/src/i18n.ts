@@ -73,6 +73,10 @@ type MessageSet = {
     title: string;
     selectedSourceLabel: string;
     placeholder: string;
+    pasteButton: string;
+    pastedFeedback: string;
+    clipboardEmpty: string;
+    clipboardUnavailable: string;
     clearButton: string;
     sampleTitle: string;
     playlistDetected: string;
@@ -118,7 +122,6 @@ type MessageSet = {
       audioFormat: string;
       include: string;
       default: string;
-      forced: string;
     };
     dragTrack: (name: string) => string;
     moveUp: (name: string) => string;
@@ -127,7 +130,6 @@ type MessageSet = {
     language: (name: string) => string;
     include: (name: string) => string;
     default: (name: string) => string;
-    forced: (name: string) => string;
   };
   review: {
     title: string;
@@ -136,7 +138,6 @@ type MessageSet = {
     audio: string;
     subtitle: string;
     defaultFlag: string;
-    forcedFlag: string;
     backButton: string;
     startRemuxButton: string;
     startingRemuxButton: string;
@@ -248,6 +249,10 @@ export const messages: Record<Locale, MessageSet> = {
       title: 'BDInfo',
       selectedSourceLabel: '当前片源',
       placeholder: '粘贴完整 BDInfo 文本...',
+      pasteButton: '粘贴剪贴板',
+      pastedFeedback: '已粘贴',
+      clipboardEmpty: '剪贴板为空，请先复制 BDInfo 文本。',
+      clipboardUnavailable: '无法直接读取剪贴板（非 HTTPS 页面通常受浏览器限制），已定位输入框，请直接按 Ctrl+V / ⌘V 粘贴。',
       clearButton: '清空',
       sampleTitle: 'BDInfo 样例',
       playlistDetected: '已检测到 PLAYLIST REPORT',
@@ -293,7 +298,6 @@ export const messages: Record<Locale, MessageSet> = {
         audioFormat: '音轨格式',
         include: '保留',
         default: '默认',
-        forced: '强制',
       },
       dragTrack: (name: string) => `拖拽 ${name}`,
       moveUp: (name: string) => `上移 ${name}`,
@@ -302,7 +306,6 @@ export const messages: Record<Locale, MessageSet> = {
       language: (name: string) => `语言 ${name}`,
       include: (name: string) => `保留 ${name}`,
       default: (name: string) => `默认 ${name}`,
-      forced: (name: string) => `强制 ${name}`,
     },
     review: {
       title: '确认与执行',
@@ -311,7 +314,6 @@ export const messages: Record<Locale, MessageSet> = {
       audio: '音频',
       subtitle: '字幕',
       defaultFlag: '默认',
-      forcedFlag: '强制',
       backButton: '返回',
       startRemuxButton: '开始 Remux',
       startingRemuxButton: '启动中...',
@@ -421,6 +423,10 @@ export const messages: Record<Locale, MessageSet> = {
       title: 'BDInfo',
       selectedSourceLabel: 'Selected Source',
       placeholder: 'Paste full BDInfo text...',
+      pasteButton: 'Paste Clipboard',
+      pastedFeedback: 'Pasted',
+      clipboardEmpty: 'Clipboard is empty. Copy a BDInfo report first.',
+      clipboardUnavailable: 'Clipboard access requires browser permission or HTTPS. The field is focused—press Ctrl+V / ⌘V to paste.',
       clearButton: 'Clear',
       sampleTitle: 'BDInfo Example',
       playlistDetected: 'PLAYLIST REPORT detected',
@@ -466,7 +472,6 @@ export const messages: Record<Locale, MessageSet> = {
         audioFormat: 'Format',
         include: 'Include',
         default: 'Default',
-        forced: 'Forced',
       },
       dragTrack: (name: string) => `Drag ${name}`,
       moveUp: (name: string) => `Move up ${name}`,
@@ -475,7 +480,6 @@ export const messages: Record<Locale, MessageSet> = {
       language: (name: string) => `Language ${name}`,
       include: (name: string) => `Include ${name}`,
       default: (name: string) => `Default ${name}`,
-      forced: (name: string) => `Forced ${name}`,
     },
     review: {
       title: 'Review & Remux',
@@ -484,7 +488,6 @@ export const messages: Record<Locale, MessageSet> = {
       audio: 'Audio',
       subtitle: 'Subtitle',
       defaultFlag: 'default',
-      forcedFlag: 'forced',
       backButton: 'Back',
       startRemuxButton: 'Start Remux',
       startingRemuxButton: 'Starting...',

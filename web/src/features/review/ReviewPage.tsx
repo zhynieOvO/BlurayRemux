@@ -36,7 +36,6 @@ type TrackRowItem = {
   name: string;
   language?: string;
   isDefault?: boolean;
-  isForced?: boolean;
 };
 
 function buildTrackRows(draft: Draft, locale: Locale): TrackRowItem[] {
@@ -58,7 +57,6 @@ function buildTrackRows(draft: Draft, locale: Locale): TrackRowItem[] {
       name: track.name,
       language: track.language,
       isDefault: track.default,
-      isForced: Boolean(track.forced),
     });
   };
 
@@ -171,11 +169,6 @@ export function ReviewPage({
                 {row.isDefault ? (
                   <span className="rounded-full bg-[#1a7f37]/10 dark:bg-[#30d158]/16 px-2 py-0.5 text-[11px] font-semibold text-[#1a7f37] dark:text-[#30d158]">
                     {text.review.defaultFlag}
-                  </span>
-                ) : null}
-                {row.isForced ? (
-                  <span className="rounded-full bg-[#b25000]/10 dark:bg-[#ff9f0a]/16 px-2 py-0.5 text-[11px] font-semibold text-[#b25000] dark:text-[#ffb340]">
-                    {text.review.forcedFlag}
                   </span>
                 ) : null}
               </li>
