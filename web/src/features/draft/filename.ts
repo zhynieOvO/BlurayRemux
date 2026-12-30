@@ -83,13 +83,35 @@ function buildHDRLabel(hdrType: string | undefined, dvMergeEnabled: boolean | un
   return hdrLabel;
 }
 
-const uhdResolutionPattern = /^(?:2160[pi]?|4k)$/i;
+const uhdSourceNamePattern =
+  /(?:^|[^A-Za-z]|4k|2160[pi])(?:ultra[\s._-]*hd|ultra[\s._-]*high[\s._-]*definition|uhd)(?:[\s._-]*(?:bdmv|bdiso|iso|bd|br|blu-?ray|diy|remux|25|50|66|100))?(?=$|[^A-Za-z])/i;
 
-export function buildFilenamePreview(draft: Draft, fallbackTitle: string): string {
+function extractBasename(value: string | undefined): string {
+  const trimmed = (value || '').trim();
+  if (!trimmed) {
+    return '';
+  }
+  const segments = trimmed.split(/[\\/]+/).filter(Boolean);
+  return segments[segments.length - 1] || '';
+}
+
+export function hasUHDSourceIndicator(sourceName: string | undefined): boolean {
+  if (!sourceName) {
+    return false;
+  }
+  return uhdSourceNamePattern.test(sourceName);
+}
+
+export function buildFilenamePreview(
+  draft: Draft,
+  fallbackTitle: string,
+  sourceName?: string
+): string {
   const title = (draft.title || fallbackTitle || 'Untitled').trim();
   const resolution = (draft.video.resolution || '').trim();
   const left = [title, resolution].filter(Boolean).join(' - ');
-  const discFormat = uhdResolutionPattern.test(resolution) ? 'UHD.BluRay' : 'BluRay';
+  const resolvedSourceName = (sourceName || '').trim() || extractBasename(draft.sourceId);
+  const discFormat = hasUHDSourceIndicator(resolvedSourceName) ? 'UHD.BluRay' : 'BluRay';
   const hdrLabel = buildHDRLabel(draft.video.hdrType, draft.dvMergeEnabled);
   const videoCodec = (draft.video.codec || '').trim();
   const defaultAudio = defaultSelectedAudio(draft);

@@ -87,7 +87,9 @@ export function useRemuxWorkflow() {
     review: Boolean((selectedSource && parsedBDInfo && draft) || currentJob),
   };
   const fallbackTitle = draft?.title || parsedBDInfo?.discTitle || selectedSource?.name || 'Untitled';
-  const filenamePreview = draft ? buildFilenamePreview(draft, fallbackTitle) : '';
+  const filenamePreview = draft
+    ? buildFilenamePreview(draft, fallbackTitle, selectedSource?.name)
+    : '';
   const effectiveOutputFilename = filenameEdited ? outputFilename : filenamePreview;
   const outputPath = `${draft?.outputDir || '/remux'}/${effectiveOutputFilename}`;
   const layoutContext = {
