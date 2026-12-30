@@ -30,7 +30,7 @@ const draft = {
   subtitles: [{ id: 'S1', sourceIndex: 0, name: 'English', language: 'eng', selected: true, default: true }],
 };
 
-const expectedDefaultFilename = 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.UnknownAudio.mkv';
+const expectedDefaultFilename = 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.UnknownAudio.mkv';
 
 type BackendState = {
   currentJob: Record<string, unknown> | null;
@@ -274,7 +274,7 @@ describe('App', () => {
     });
 
     expect(screen.getByLabelText(/output filename/i)).toHaveValue(
-      'Edited Title - 2160p.BluRay.Remux.DV.HDR.HEVC.UnknownAudio.mkv'
+      'Edited Title - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.UnknownAudio.mkv'
     );
     expect(fetchMock.mock.calls.length).toBe(callsBeforeEdit);
     expect(
@@ -299,14 +299,14 @@ describe('App', () => {
     fireEvent.change(releaseGroupInput, { target: { value: 'CHD' } });
 
     expect(screen.getByLabelText(/output filename/i)).toHaveValue(
-      'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.UnknownAudio-CHD.mkv'
+      'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.UnknownAudio-CHD.mkv'
     );
     expect(fetchMock.mock.calls.length).toBe(callsBeforeEdit);
 
     fireEvent.change(releaseGroupInput, { target: { value: '' } });
 
     expect(screen.getByLabelText(/output filename/i)).toHaveValue(
-      'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.UnknownAudio.mkv'
+      'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.UnknownAudio.mkv'
     );
     expect(fetchMock.mock.calls.length).toBe(callsBeforeEdit);
   });

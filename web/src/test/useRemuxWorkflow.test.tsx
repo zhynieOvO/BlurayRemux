@@ -130,8 +130,8 @@ describe('useRemuxWorkflow', () => {
         bdinfoText: 'PLAYLIST REPORT',
         parsedBDInfo,
         draft,
-        filenamePreview: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
-        outputFilename: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+        filenamePreview: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+        outputFilename: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
         filenameEdited: false,
       })
     );
@@ -144,7 +144,7 @@ describe('useRemuxWorkflow', () => {
       expect(result.current.layoutContext.source).toBe('Nightcrawler Disc');
       expect(result.current.layoutContext.playlist).toBe('00800.MPLS');
       expect(result.current.layoutContext.output).toBe(
-        'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv'
+        'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv'
       );
       expect(result.current.layoutContext.task).toBe('Ready');
     });
@@ -465,7 +465,7 @@ describe('useRemuxWorkflow', () => {
         bdinfoText: 'PLAYLIST REPORT',
         parsedBDInfo,
         draft,
-        filenamePreview: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+        filenamePreview: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
         outputFilename: 'CustomOutput.mkv',
         filenameEdited: true,
       })
@@ -547,10 +547,10 @@ describe('useRemuxWorkflow', () => {
     });
 
     expect(result.current.filenamePreview).toBe(
-      'Updated Film - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv'
+      'Updated Film - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv'
     );
     expect(result.current.outputFilename).toBe(
-      'Updated Film - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv'
+      'Updated Film - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv'
     );
     expect(fetchMock.mock.calls.length).toBe(callsBeforeEdit);
 
@@ -560,7 +560,7 @@ describe('useRemuxWorkflow', () => {
     });
 
     expect(result.current.filenamePreview).toBe(
-      'Ignored For Output - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv'
+      'Ignored For Output - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv'
     );
     expect(result.current.outputFilename).toBe('ManualName.mkv');
     expect(fetchMock.mock.calls.length).toBe(callsBeforeEdit);
@@ -578,8 +578,8 @@ describe('useRemuxWorkflow', () => {
         bdinfoText: 'PLAYLIST REPORT',
         parsedBDInfo,
         draft,
-        filenamePreview: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
-        outputFilename: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+        filenamePreview: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+        outputFilename: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
         filenameEdited: false,
       })
     );
@@ -596,8 +596,8 @@ describe('useRemuxWorkflow', () => {
           {
             id: 'job-123',
             sourceName: 'Nightcrawler Disc',
-            outputName: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
-            outputPath: '/remux/Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+            outputName: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+            outputPath: '/remux/Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
             playlistName: '00800.MPLS',
             createdAt: '2026-04-03T00:00:00Z',
             status: 'running',
@@ -617,8 +617,8 @@ describe('useRemuxWorkflow', () => {
           {
             id: 'job-123',
             sourceName: 'Nightcrawler Disc',
-            outputName: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
-            outputPath: '/remux/Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+            outputName: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+            outputPath: '/remux/Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
             playlistName: '00800.MPLS',
             createdAt: '2026-04-03T00:00:00Z',
             status: currentStatus,
@@ -657,7 +657,7 @@ describe('useRemuxWorkflow', () => {
     expect(remuxCompletionAlertMock.showRemuxCompletionNotification).toHaveBeenCalledTimes(1);
     expect(remuxCompletionAlertMock.showRemuxCompletionNotification).toHaveBeenCalledWith({
       title: 'Remux completed',
-      body: 'Output ready: Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+      body: 'Output ready: Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
     });
     expect(JSON.parse(window.localStorage.getItem(remuxedSourcesStorageKey) ?? '[]')).toEqual([source.id]);
 
@@ -774,8 +774,8 @@ describe('useRemuxWorkflow', () => {
         bdinfoText: 'PLAYLIST REPORT',
         parsedBDInfo,
         draft,
-        filenamePreview: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
-        outputFilename: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+        filenamePreview: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+        outputFilename: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
         filenameEdited: false,
       })
     );
@@ -792,8 +792,8 @@ describe('useRemuxWorkflow', () => {
           {
             id: 'job-123',
             sourceName: 'Nightcrawler Disc',
-            outputName: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
-            outputPath: '/remux/Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+            outputName: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+            outputPath: '/remux/Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
             playlistName: '00800.MPLS',
             createdAt: '2026-04-03T00:00:00Z',
             status: 'running',
@@ -809,8 +809,8 @@ describe('useRemuxWorkflow', () => {
           {
             id: 'job-123',
             sourceName: 'Nightcrawler Disc',
-            outputName: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
-            outputPath: '/remux/Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+            outputName: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+            outputPath: '/remux/Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
             playlistName: '00800.MPLS',
             createdAt: '2026-04-03T00:00:00Z',
             status: currentStatus,
@@ -843,7 +843,7 @@ describe('useRemuxWorkflow', () => {
     expect(result.current.locale).toBe('zh');
     expect(remuxCompletionAlertMock.showRemuxCompletionNotification).toHaveBeenCalledWith({
       title: 'Remux 已完成',
-      body: '输出已就绪：Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+      body: '输出已就绪：Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
     });
   });
 
@@ -1794,7 +1794,7 @@ describe('useRemuxWorkflow', () => {
         parsedBDInfo,
         resolveWarnings: [{ code: 'multi_angle_playlist', message: '2 angle titles' }],
         draft,
-        filenamePreview: 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
+        filenamePreview: 'Nightcrawler - 2160p.UHD.BluRay.Remux.DV.HDR.HEVC.TrueHD.7.1.Atmos.mkv',
         outputFilename: 'Nightcrawler - 2160p.mkv',
         filenameEdited: true,
       })

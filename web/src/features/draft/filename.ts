@@ -83,16 +83,19 @@ function buildHDRLabel(hdrType: string | undefined, dvMergeEnabled: boolean | un
   return hdrLabel;
 }
 
+const uhdResolutionPattern = /^(?:2160[pi]?|4k)$/i;
+
 export function buildFilenamePreview(draft: Draft, fallbackTitle: string): string {
   const title = (draft.title || fallbackTitle || 'Untitled').trim();
   const resolution = (draft.video.resolution || '').trim();
   const left = [title, resolution].filter(Boolean).join(' - ');
+  const discFormat = uhdResolutionPattern.test(resolution) ? 'UHD.BluRay' : 'BluRay';
   const hdrLabel = buildHDRLabel(draft.video.hdrType, draft.dvMergeEnabled);
   const videoCodec = (draft.video.codec || '').trim();
   const defaultAudio = defaultSelectedAudio(draft);
   const audioLabel = (defaultAudio?.codecLabel || '').trim() || 'UnknownAudio';
 
-  const parts = [left, 'BluRay', 'Remux', hdrLabel, videoCodec, audioLabel].filter(
+  const parts = [left, discFormat, 'Remux', hdrLabel, videoCodec, audioLabel].filter(
     (part) => part.trim().length > 0
   );
   const base = sanitizeFilename(parts.join('.'));
