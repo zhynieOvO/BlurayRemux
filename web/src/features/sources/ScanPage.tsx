@@ -138,7 +138,6 @@ export function ScanPage({
               <div className="source-empty__formats" aria-hidden="true">
                 <span className="workbench-tag">BDMV</span>
                 <span className="workbench-tag">ISO</span>
-                <code className="workbench-tag">/bd_input</code>
               </div>
             </>
           ) : null}

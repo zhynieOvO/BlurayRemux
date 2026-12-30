@@ -140,6 +140,7 @@ describe('ScanPage', () => {
     );
 
     expect(screen.getByText(/BDMV 目录和 ISO 文件/i)).toBeInTheDocument();
+  expect(screen.queryByText('/bd_input')).not.toBeInTheDocument();
   });
 
   it('filters sources by search query, clears search, and toggles sorting', () => {
