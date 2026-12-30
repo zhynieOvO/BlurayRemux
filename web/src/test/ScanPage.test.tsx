@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { ScanPage } from '../features/sources/ScanPage';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ScanPage, sourceSortStorageKey } from '../features/sources/ScanPage';
 
 const longPathSource = {
   id: 'disc-1',
@@ -25,6 +25,10 @@ const isoSource = {
   path: '/bd_input/Nightcrawler.iso',
   type: 'iso' as const,
 };
+
+afterEach(() => {
+  window.localStorage.clear();
+});
 
 describe('ScanPage', () => {
   it('renders selectable source cards with type badge, size, and title attributes', () => {
@@ -140,19 +144,27 @@ describe('ScanPage', () => {
     );
 
     expect(screen.getByText(/BDMV 目录和 ISO 文件/i)).toBeInTheDocument();
-  expect(screen.queryByText('/bd_input')).not.toBeInTheDocument();
+    expect(screen.queryByText('/bd_input')).not.toBeInTheDocument();
   });
 
-  it('filters sources by search query, clears search, and toggles sorting', () => {
-    const olderAlpha = {
-      id: 'alpha',
-      name: 'Alpha Film',
-      path: '/bd_input/Alpha',
+  it('supports bidirectional sorting, natural numeric name sorting, persistence, and search filtering', () => {
+    const disc10 = {
+      id: 'disc-10',
+      name: 'Disc 10',
+      path: '/bd_input/Disc 10',
       type: 'bdmv' as const,
-      size: 100,
+      size: 300,
       modifiedAt: '2026-01-01T00:00:00Z',
     };
-    const newerZulu = {
+    const disc2 = {
+      id: 'disc-2',
+      name: 'Disc 2',
+      path: '/bd_input/Disc 2.iso',
+      type: 'iso' as const,
+      size: 100,
+      modifiedAt: '2026-02-01T00:00:00Z',
+    };
+    const zulu = {
       id: 'zulu',
       name: 'Zulu ISO',
       path: '/bd_input/Zulu.iso',
@@ -161,12 +173,12 @@ describe('ScanPage', () => {
       modifiedAt: '2026-03-01T00:00:00Z',
     };
 
-    render(
+    const { unmount } = render(
       <ScanPage
         locale="en"
         loading={false}
         error={null}
-        sources={[olderAlpha, newerZulu]}
+        sources={[disc10, disc2, zulu]}
         selectedSourceId={null}
         onScan={vi.fn()}
         onSelectSource={vi.fn()}
@@ -177,21 +189,60 @@ describe('ScanPage', () => {
     const cardTitles = () =>
       screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label')?.replace(/^Select /, ''));
 
-    expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
+    // Default: Modified desc (Newest first)
+    expect(cardTitles()).toEqual(['Zulu ISO', 'Disc 2', 'Disc 10']);
+    expect(screen.getByRole('button', { name: /toggle sort direction: newest/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /name a-z/i }));
-    expect(screen.getByRole('button', { name: /name a-z/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(cardTitles()).toEqual(['Alpha Film', 'Zulu ISO']);
+    // Flip Modified to asc (Oldest first) via direction toggle button
+    fireEvent.click(screen.getByRole('button', { name: /toggle sort direction: newest/i }));
+    expect(cardTitles()).toEqual(['Disc 10', 'Disc 2', 'Zulu ISO']);
+    expect(screen.getByRole('button', { name: /toggle sort direction: oldest/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /file size/i }));
-    expect(screen.getByRole('button', { name: /file size/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
+    // Switch to Name -> defaults to asc with natural numeric order (Disc 2 before Disc 10)
+    const nameBtn = screen.getByRole('button', { name: /^name$/i });
+    fireEvent.click(nameBtn);
+    expect(nameBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(cardTitles()).toEqual(['Disc 2', 'Disc 10', 'Zulu ISO']);
+    expect(screen.getByRole('button', { name: /toggle sort direction: a → z/i })).toBeInTheDocument();
 
+    // Clicking active Name segment again flips to Z → A
+    fireEvent.click(nameBtn);
+    expect(cardTitles()).toEqual(['Zulu ISO', 'Disc 10', 'Disc 2']);
+    expect(screen.getByRole('button', { name: /toggle sort direction: z → a/i })).toBeInTheDocument();
+
+    // Switch to Size -> defaults to Largest first, click direction flips to Smallest first
+    const sizeBtn = screen.getByRole('button', { name: /^size$/i });
+    fireEvent.click(sizeBtn);
+    expect(cardTitles()).toEqual(['Disc 10', 'Zulu ISO', 'Disc 2']);
+    fireEvent.click(screen.getByRole('button', { name: /toggle sort direction: largest/i }));
+    expect(cardTitles()).toEqual(['Disc 2', 'Zulu ISO', 'Disc 10']);
+    expect(JSON.parse(window.localStorage.getItem(sourceSortStorageKey) ?? '{}')).toEqual({
+      sortBy: 'size',
+      sortOrder: 'asc',
+    });
+
+    // Search filter + clear filter
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zulu' } });
     expect(cardTitles()).toEqual(['Zulu ISO']);
-
     fireEvent.click(screen.getByRole('button', { name: /clear filter/i }));
-    expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
+    expect(cardTitles()).toEqual(['Disc 2', 'Zulu ISO', 'Disc 10']);
+
+    // Persisted sort restores on remount
+    unmount();
+    render(
+      <ScanPage
+        locale="en"
+        loading={false}
+        error={null}
+        sources={[disc10, disc2, zulu]}
+        selectedSourceId={null}
+        onScan={vi.fn()}
+        onSelectSource={vi.fn()}
+        onNext={vi.fn()}
+      />
+    );
+    expect(cardTitles()).toEqual(['Disc 2', 'Zulu ISO', 'Disc 10']);
+    expect(screen.getByRole('button', { name: /^size$/i })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('selects source and advances on double-clicking a source card', () => {

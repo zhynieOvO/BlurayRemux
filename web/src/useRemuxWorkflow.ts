@@ -125,6 +125,7 @@ export function useRemuxWorkflow() {
   };
 
   const currentJobSnapshotRequestRef = useRef(0);
+  const mountedRef = useRef(true);
   const currentLogJobIdRef = useRef<string | null>(null);
   const currentLogOffsetRef = useRef(0);
   const currentLogTextRef = useRef('');
@@ -349,6 +350,9 @@ export function useRemuxWorkflow() {
     setScanError(null);
     try {
       const scannedSources = await api.listSources();
+      if (!mountedRef.current) {
+        return;
+      }
       setSources(scannedSources);
       const currentSelected = selectedSourceIdRef.current;
       if (scannedSources.length === 0) {
@@ -362,11 +366,16 @@ export function useRemuxWorkflow() {
         setStep('scan');
       }
     } catch (error) {
+      if (!mountedRef.current) {
+        return;
+      }
       if (!options?.silent) {
         setScanError(error instanceof Error ? error.message : latestMessagesRef.current.app.scanFailed);
       }
     } finally {
-      setScanning(false);
+      if (mountedRef.current) {
+        setScanning(false);
+      }
     }
   };
 
@@ -374,10 +383,14 @@ export function useRemuxWorkflow() {
   handleScanRef.current = handleScan;
 
   useEffect(() => {
+    mountedRef.current = true;
     void refreshCurrentJobRef.current({ resetLog: true });
     if (stepRef.current === 'scan') {
       void handleScanRef.current(true, { silent: true });
     }
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const isJobRunning = currentJob?.status === 'running';

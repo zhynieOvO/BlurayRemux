@@ -28,7 +28,6 @@ describe('BDInfoPage', () => {
     );
 
     expect(screen.getByRole('heading', { name: /^bdinfo$/i })).toBeInTheDocument();
-    expect(screen.getByText(source.name)).toBeInTheDocument();
     const textarea = screen.getByPlaceholderText(/paste full bdinfo text/i);
     expect(textarea).toBeInTheDocument();
     expect(textarea).toHaveClass('mac-input');

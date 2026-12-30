@@ -54,6 +54,7 @@ export function Layout({
     { key: 'output', value: context.output, icon: FileVideo, label: text.layout.contextLabels.output },
   ].filter(({ value }) => value && value !== text.layout.pendingValue);
   const showTask = Boolean(context.task && context.task !== text.layout.readyState);
+  const showContextStrip = (currentStep !== 'scan' && contextFields.length > 0) || showTask;
 
   return (
     <div className="mac-shell">
@@ -140,11 +141,11 @@ export function Layout({
       </header>
 
       <main id="workbench-main" tabIndex={-1} className="mac-main">
-        {contextFields.length || showTask ? (
+        {showContextStrip ? (
           <section aria-label={text.layout.contextAria} className="mac-context">
             <dl className="mac-context__fields">
               {contextFields.map(({ key, value, icon: Icon, label }) => (
-                <div className="mac-context__item" key={key}>
+                <div className="mac-context__item" data-field={key} key={key}>
                   <dt>
                     <Icon size={13} aria-hidden="true" />
                     {label}

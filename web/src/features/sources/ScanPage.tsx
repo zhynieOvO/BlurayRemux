@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   Check,
   Clock,
   Disc3,
@@ -32,7 +34,52 @@ type ScanPageProps = {
   onNext: () => void;
 };
 
-type SortKey = 'modified' | 'name' | 'size';
+export type SortKey = 'modified' | 'name' | 'size';
+export type SortOrder = 'asc' | 'desc';
+
+export const sourceSortStorageKey = 'mkv-maker-source-sort';
+
+const defaultSortOrderByKey: Record<SortKey, SortOrder> = {
+  modified: 'desc',
+  name: 'asc',
+  size: 'desc',
+};
+
+function loadStoredSort(): { sortBy: SortKey; sortOrder: SortOrder } {
+  const fallback = { sortBy: 'modified' as SortKey, sortOrder: 'desc' as SortOrder };
+  if (typeof window === 'undefined') {
+    return fallback;
+  }
+  try {
+    const raw = window.localStorage.getItem(sourceSortStorageKey);
+    if (!raw) {
+      return fallback;
+    }
+    const parsed = JSON.parse(raw) as { sortBy?: unknown; sortOrder?: unknown };
+    const sortBy: SortKey =
+      parsed.sortBy === 'modified' || parsed.sortBy === 'name' || parsed.sortBy === 'size'
+        ? parsed.sortBy
+        : fallback.sortBy;
+    const sortOrder: SortOrder =
+      parsed.sortOrder === 'asc' || parsed.sortOrder === 'desc'
+        ? parsed.sortOrder
+        : defaultSortOrderByKey[sortBy];
+    return { sortBy, sortOrder };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveStoredSort(sortBy: SortKey, sortOrder: SortOrder): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.localStorage.setItem(sourceSortStorageKey, JSON.stringify({ sortBy, sortOrder }));
+  } catch {
+    // Ignore storage quota or privacy-mode restrictions.
+  }
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
@@ -72,9 +119,40 @@ export function ScanPage({
 }: ScanPageProps) {
   const text = getMessages(locale);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<SortKey>('modified');
+  const [sortState, setSortState] = useState(() => loadStoredSort());
+  const { sortBy, sortOrder } = sortState;
+
+  useEffect(() => {
+    saveStoredSort(sortBy, sortOrder);
+  }, [sortBy, sortOrder]);
+
+  const handleSelectSortKey = (nextKey: SortKey) => {
+    setSortState((current) => {
+      if (current.sortBy === nextKey) {
+        return {
+          sortBy: nextKey,
+          sortOrder: current.sortOrder === 'asc' ? 'desc' : 'asc',
+        };
+      }
+      return {
+        sortBy: nextKey,
+        sortOrder: defaultSortOrderByKey[nextKey],
+      };
+    });
+  };
+
+  const handleToggleSortOrder = () => {
+    setSortState((current) => ({
+      ...current,
+      sortOrder: current.sortOrder === 'asc' ? 'desc' : 'asc',
+    }));
+  };
 
   const visibleSources = useMemo(() => {
+    const collator = new Intl.Collator(locale === 'zh' ? 'zh-CN' : 'en-US', {
+      numeric: true,
+      sensitivity: 'base',
+    });
     const query = searchQuery.trim().toLowerCase();
     const filtered = query
       ? sources.filter(
@@ -84,22 +162,30 @@ export function ScanPage({
         )
       : [...sources];
 
+    const direction = sortOrder === 'asc' ? 1 : -1;
+
     filtered.sort((a, b) => {
+      let diff = 0;
       if (sortBy === 'name') {
-        return a.name.localeCompare(b.name);
+        diff = collator.compare(a.name, b.name);
+      } else if (sortBy === 'size') {
+        diff = a.size - b.size;
+      } else {
+        const timeA = Date.parse(a.modifiedAt);
+        const timeB = Date.parse(b.modifiedAt);
+        diff = (Number.isFinite(timeA) ? timeA : 0) - (Number.isFinite(timeB) ? timeB : 0);
       }
-      if (sortBy === 'size') {
-        return b.size - a.size || a.name.localeCompare(b.name);
+      if (diff !== 0) {
+        return diff * direction;
       }
-      const timeA = Date.parse(a.modifiedAt);
-      const timeB = Date.parse(b.modifiedAt);
-      return (
-        (Number.isFinite(timeB) ? timeB : 0) - (Number.isFinite(timeA) ? timeA : 0) ||
-        a.name.localeCompare(b.name)
-      );
+      const nameDiff = collator.compare(a.name, b.name);
+      if (nameDiff !== 0) {
+        return nameDiff;
+      }
+      return collator.compare(a.path, b.path);
     });
     return filtered;
-  }, [searchQuery, sortBy, sources]);
+  }, [locale, searchQuery, sortBy, sortOrder, sources]);
 
   const typeLabel = (type: SourceEntry['type']) => {
     if (type === 'bdmv') {
@@ -116,6 +202,8 @@ export function ScanPage({
     { key: 'name', label: text.scan.sortByName },
     { key: 'size', label: text.scan.sortBySize },
   ];
+
+  const activeOrderLabel = text.scan.sortOrderLabels[sortBy][sortOrder];
 
   return (
     <section className="space-y-4">
@@ -181,7 +269,7 @@ export function ScanPage({
       ) : (
         <>
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6e6e73] dark:text-[#98989d]"
                 aria-hidden="true"
@@ -206,18 +294,38 @@ export function ScanPage({
               ) : null}
             </div>
 
-            <div className="mac-segmented shrink-0 self-start sm:self-auto" role="group" aria-label={text.scan.sortAriaLabel}>
-              {sortOptions.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  className="mac-segmented__btn"
-                  aria-pressed={sortBy === option.key}
-                  onClick={() => setSortBy(option.key)}
-                >
-                  {option.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+              <div className="mac-segmented" role="group" aria-label={text.scan.sortAriaLabel}>
+                {sortOptions.map((option) => {
+                  const isActive = sortBy === option.key;
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      className="mac-segmented__btn"
+                      aria-pressed={isActive}
+                      onClick={() => handleSelectSortKey(option.key)}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <Button
+                variant="subtle"
+                onClick={handleToggleSortOrder}
+                aria-label={`${text.scan.sortDirectionToggle}: ${activeOrderLabel}`}
+                title={`${text.scan.sortDirectionToggle} (${activeOrderLabel})`}
+                className="h-9 px-2.5 text-xs font-medium min-w-[5.25rem]"
+              >
+                {sortOrder === 'asc' ? (
+                  <ArrowUp className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff] shrink-0" aria-hidden="true" />
+                ) : (
+                  <ArrowDown className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff] shrink-0" aria-hidden="true" />
+                )}
+                <span>{activeOrderLabel}</span>
+              </Button>
             </div>
           </div>
 
@@ -304,13 +412,13 @@ export function ScanPage({
 
                       <div className="space-y-1 min-w-0">
                         <div
-                          className="text-[14px] font-semibold text-[#1d1d1f] dark:text-[#f5f5f7] leading-snug line-clamp-2 break-all"
+                          className="text-[14px] font-semibold text-[#1d1d1f] dark:text-[#f5f5f7] leading-snug break-all"
                           title={source.name}
                         >
                           {source.name}
                         </div>
                         <div
-                          className="font-mono text-[11.5px] text-[#6e6e73] dark:text-[#98989d] truncate"
+                          className="font-mono text-[11.5px] text-[#6e6e73] dark:text-[#98989d] leading-relaxed break-all"
                           title={source.path}
                         >
                           {source.path}

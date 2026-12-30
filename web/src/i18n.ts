@@ -54,6 +54,12 @@ type MessageSet = {
     sortByModified: string;
     sortByName: string;
     sortBySize: string;
+    sortDirectionToggle: string;
+    sortOrderLabels: {
+      modified: { desc: string; asc: string };
+      name: { asc: string; desc: string };
+      size: { desc: string; asc: string };
+    };
     noSearchMatches: string;
     typeBDMV: string;
     typeISO: string;
@@ -172,10 +178,10 @@ export const messages: Record<Locale, MessageSet> = {
       engineSub: 'BDMV / ISO 无损直封 MKV',
       stepLabel: (step) => '第 ' + step + ' 步 / 共 4 步',
       descriptions: {
-        scan: '选择要处理的蓝光 BDMV 目录或 ISO 镜像，双击片源可直接进入下一步。',
-        bdinfo: '粘贴包含 PLAYLIST REPORT 的完整 BDInfo 文本，MakeMKV 将核对播放列表与轨道信息。',
-        editor: '审阅并微调视频属性、输出文件名，勾选并排序需要保留的音轨与字幕。',
-        review: '核对最终输出路径与轨道清单，启动封装后可实时查看进度与日志。',
+        scan: '选择蓝光 BDMV 目录或 ISO 镜像，双击可直接进入下一步。',
+        bdinfo: '粘贴包含 PLAYLIST REPORT 的完整 BDInfo 文本。',
+        editor: '确认输出命名，勾选并排序音轨与字幕。',
+        review: '核对输出轨道，启动封装并查看实时进度与日志。',
       },
       inputHint: '把 BDMV 光盘目录或 ISO 文件放入片源挂载目录后刷新扫描。',
     },
@@ -220,9 +226,15 @@ export const messages: Record<Locale, MessageSet> = {
       searchPlaceholder: '按名称或路径筛选...',
       clearSearch: '清除筛选',
       sortAriaLabel: '排序方式',
-      sortByModified: '最新修改',
-      sortByName: '名称 A-Z',
-      sortBySize: '文件大小',
+      sortByModified: '修改时间',
+      sortByName: '名称',
+      sortBySize: '大小',
+      sortDirectionToggle: '切换升序或降序',
+      sortOrderLabels: {
+        modified: { desc: '最新在前', asc: '最早在前' },
+        name: { asc: 'A → Z', desc: 'Z → A' },
+        size: { desc: '从大到小', asc: '从小到大' },
+      },
       noSearchMatches: '没有匹配的片源。',
       typeBDMV: 'BDMV',
       typeISO: 'ISO',
@@ -339,10 +351,10 @@ export const messages: Record<Locale, MessageSet> = {
       engineSub: 'Lossless BDMV / ISO to MKV',
       stepLabel: (step) => 'Step ' + step + ' of 4',
       descriptions: {
-        scan: 'Choose a Blu-ray BDMV folder or ISO image. Double-click a source to continue immediately.',
-        bdinfo: 'Paste the full BDInfo report including PLAYLIST REPORT so MakeMKV can verify the playlist and tracks.',
-        editor: 'Review video attributes and output naming, then select, reorder, and label audio and subtitle tracks.',
-        review: 'Confirm the output destination and track manifest, then monitor remux progress and logs.',
+        scan: 'Choose a Blu-ray BDMV folder or ISO image. Double-click to continue.',
+        bdinfo: 'Paste the full BDInfo report including PLAYLIST REPORT.',
+        editor: 'Confirm output naming, then select and order audio and subtitle tracks.',
+        review: 'Confirm destination and tracks, then start remuxing and follow live logs.',
       },
       inputHint: 'Place a BDMV disc folder or ISO file into the mounted source directory and rescan.',
     },
@@ -387,9 +399,15 @@ export const messages: Record<Locale, MessageSet> = {
       searchPlaceholder: 'Filter by name or path...',
       clearSearch: 'Clear filter',
       sortAriaLabel: 'Sort order',
-      sortByModified: 'Latest Modified',
-      sortByName: 'Name A-Z',
-      sortBySize: 'File Size',
+      sortByModified: 'Modified',
+      sortByName: 'Name',
+      sortBySize: 'Size',
+      sortDirectionToggle: 'Toggle sort direction',
+      sortOrderLabels: {
+        modified: { desc: 'Newest', asc: 'Oldest' },
+        name: { asc: 'A → Z', desc: 'Z → A' },
+        size: { desc: 'Largest', asc: 'Smallest' },
+      },
       noSearchMatches: 'No matching sources.',
       typeBDMV: 'BDMV',
       typeISO: 'ISO',

@@ -470,15 +470,8 @@ export function TrackEditorPage({
         </section>
       ) : null}
 
-      <div className="mac-card overflow-hidden">
-        <div className="border-b border-black/[0.06] dark:border-white/[0.08] px-4 py-3 bg-black/[0.015] dark:bg-white/[0.02]">
-          <h2 className="text-[13px] font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
-            {text.editor.metadataHeading}
-          </h2>
-        </div>
-
-        <div className="p-3.5 sm:p-5 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      <div className="mac-card p-3.5 sm:p-5 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             <div className="min-w-0">
               <label
                 htmlFor="draft-title"
@@ -589,7 +582,6 @@ export function TrackEditorPage({
               )}
             </div>
           ) : null}
-        </div>
       </div>
 
       <section className="mac-card overflow-hidden">
