@@ -1,20 +1,13 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ThemeStylePicker } from '../components/ThemeStylePicker';
 import { ThemeToggle } from '../components/ThemeToggle';
 import {
   THEME_COLORS,
-  THEME_STYLES,
-  THEME_STYLE_SWATCHES,
   applyTheme,
   loadStoredTheme,
-  loadStoredThemeStyle,
   resolveInitialTheme,
-  resolveInitialThemeStyle,
   saveStoredTheme,
-  saveStoredThemeStyle,
   themeStorageKey,
-  themeStyleStorageKey,
 } from '../theme';
 import { useTheme } from '../useTheme';
 
@@ -63,7 +56,6 @@ function installMatchMediaMock(initialMatches: boolean) {
 afterEach(() => {
   window.localStorage.clear();
   document.documentElement.classList.remove('dark');
-  delete document.documentElement.dataset.themeStyle;
   document.querySelector('meta[name="theme-color"]')?.remove();
   // @ts-expect-error test cleanup for optional matchMedia in jsdom
   delete window.matchMedia;
@@ -197,80 +189,5 @@ describe('ThemeToggle', () => {
     rerender(<ThemeToggle theme="dark" locale="en" onToggle={onToggle} />);
     const enDarkBtn = screen.getByRole('button', { name: 'Switch to light theme' });
     expect(enDarkBtn).toHaveTextContent('Light');
-  });
-});
-
-describe('theme style presets', () => {
-  it('loads, saves, validates, and applies all five theme styles with theme-color sync', () => {
-    const meta = document.createElement('meta');
-    meta.setAttribute('name', 'theme-color');
-    document.head.appendChild(meta);
-
-    expect(loadStoredThemeStyle()).toBeNull();
-    expect(resolveInitialThemeStyle()).toBe('macos');
-
-    for (const style of THEME_STYLES) {
-      saveStoredThemeStyle(style);
-      expect(window.localStorage.getItem(themeStyleStorageKey)).toBe(style);
-      expect(loadStoredThemeStyle()).toBe(style);
-
-      applyTheme('dark', style);
-      expect(document.documentElement.dataset.themeStyle).toBe(style);
-      expect(meta.getAttribute('content')).toBe(THEME_STYLE_SWATCHES[style].dark.canvas);
-
-      applyTheme('light', style);
-      expect(meta.getAttribute('content')).toBe(THEME_STYLE_SWATCHES[style].light.canvas);
-    }
-
-    window.localStorage.setItem(themeStyleStorageKey, 'nonexistent');
-    expect(loadStoredThemeStyle()).toBeNull();
-    expect(resolveInitialThemeStyle()).toBe('macos');
-  });
-
-  it('persists themeStyle changes through useTheme', () => {
-    const { result } = renderHook(() => useTheme());
-    expect(result.current.themeStyle).toBe('macos');
-    expect(document.documentElement.dataset.themeStyle).toBe('macos');
-
-    act(() => {
-      result.current.setThemeStyle('cinema');
-    });
-
-    expect(result.current.themeStyle).toBe('cinema');
-    expect(window.localStorage.getItem(themeStyleStorageKey)).toBe('cinema');
-    expect(document.documentElement.dataset.themeStyle).toBe('cinema');
-  });
-
-  it('opens ThemeStylePicker popover, selects a style, and closes on Escape or outside click', () => {
-    const onSelect = vi.fn();
-    render(
-      <ThemeStylePicker
-        theme="dark"
-        themeStyle="macos"
-        locale="zh"
-        onSelect={onSelect}
-      />
-    );
-
-    const trigger = screen.getByRole('button', { name: '切换界面风格: macOS' });
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
-
-    fireEvent.click(trigger);
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    const menu = screen.getByRole('menu', { name: '界面风格' });
-    expect(menu).toBeInTheDocument();
-
-    const items = screen.getAllByRole('menuitemradio');
-    expect(items).toHaveLength(5);
-    expect(items[0]).toHaveAttribute('aria-checked', 'true');
-
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /影院暗金/i }));
-    expect(onSelect).toHaveBeenCalledWith('cinema');
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-
-    fireEvent.click(trigger);
-    expect(screen.getByRole('menu')).toBeInTheDocument();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 });

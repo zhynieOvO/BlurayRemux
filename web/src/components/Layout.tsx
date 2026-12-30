@@ -2,10 +2,9 @@ import type { PropsWithChildren } from 'react';
 import { Check, Disc, FileVideo, Languages, ListVideo, RotateCcw } from 'lucide-react';
 import { Brand } from './Brand';
 import { Button } from './Button';
-import { ThemeStylePicker } from './ThemeStylePicker';
 import { ThemeToggle } from './ThemeToggle';
 import { getMessages, type Locale } from '../i18n';
-import type { Theme, ThemeStyle } from '../theme';
+import type { Theme } from '../theme';
 
 export type WorkflowStep = 'scan' | 'bdinfo' | 'editor' | 'review';
 
@@ -17,8 +16,6 @@ type LayoutProps = PropsWithChildren<{
   onToggleLocale: () => void;
   theme?: Theme;
   onToggleTheme?: () => void;
-  themeStyle?: ThemeStyle;
-  onSelectThemeStyle?: (style: ThemeStyle) => void;
   onBackToScan?: () => Promise<void> | void;
   backToScanDisabled?: boolean;
   showViewActiveJob?: boolean;
@@ -41,8 +38,6 @@ export function Layout({
   onToggleLocale,
   theme = 'light',
   onToggleTheme,
-  themeStyle = 'macos',
-  onSelectThemeStyle,
   onBackToScan,
   backToScanDisabled = false,
   showViewActiveJob = false,
@@ -53,7 +48,6 @@ export function Layout({
   const text = getMessages(locale);
   const buildTime = import.meta.env.VITE_BUILD_TIME || text.layout.buildTimeFallback;
   const activeIndex = steps.indexOf(currentStep);
-  const isTopNavStyle = themeStyle === 'cinema' || themeStyle === 'linear' || themeStyle === 'paper';
   const contextFields = [
     { key: 'source', value: context.source, icon: Disc, label: text.layout.contextLabels.source },
     { key: 'playlist', value: context.playlist, icon: ListVideo, label: text.layout.contextLabels.playlist },
@@ -63,7 +57,7 @@ export function Layout({
   const showContextStrip = (currentStep !== 'scan' && contextFields.length > 0) || showTask;
 
   return (
-    <div className="mac-shell" data-layout={themeStyle}>
+    <div className="mac-shell">
       <a className="mac-shell__skip" href="#workbench-main">
         {text.workbench.skipToMain}
       </a>
@@ -84,7 +78,7 @@ export function Layout({
               const isCompleted = index < activeIndex && isUnlocked;
 
               return (
-                <li key={step} className="mac-nav__entry">
+                <li key={step}>
                   <button
                     type="button"
                     className="mac-nav__item"
@@ -108,19 +102,17 @@ export function Layout({
           </ol>
         </nav>
 
-        {!isTopNavStyle ? (
-          <footer className="mac-sidebar__engine">
-            <div className="mac-sidebar__engine-row">
-              <span className="mac-sidebar__engine-dot" aria-hidden="true" />
-              <span>MakeMKV</span>
-              <span className="font-normal text-[var(--ink-tertiary)]">· {text.workbench.directCopy}</span>
-            </div>
-            <span className="mac-sidebar__engine-sub">{text.workbench.engineSub}</span>
-            <div className="mac-sidebar__build">
-              {text.layout.buildTimeTitle}: {buildTime}
-            </div>
-          </footer>
-        ) : null}
+        <footer className="mac-sidebar__engine">
+          <div className="mac-sidebar__engine-row">
+            <span className="mac-sidebar__engine-dot" aria-hidden="true" />
+            <span>MakeMKV</span>
+            <span className="font-normal text-[#6e6e73] dark:text-[#98989d]">· {text.workbench.directCopy}</span>
+          </div>
+          <span className="mac-sidebar__engine-sub">{text.workbench.engineSub}</span>
+          <div className="mac-sidebar__build">
+            {text.layout.buildTimeTitle}: {buildTime}
+          </div>
+        </footer>
       </aside>
 
       <header className="mac-toolbar">
@@ -141,14 +133,6 @@ export function Layout({
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{text.layout.backToScan}</span>
               </Button>
-            ) : null}
-            {onSelectThemeStyle ? (
-              <ThemeStylePicker
-                theme={theme}
-                themeStyle={themeStyle}
-                locale={locale}
-                onSelect={onSelectThemeStyle}
-              />
             ) : null}
             {onToggleTheme ? <ThemeToggle theme={theme} locale={locale} onToggle={onToggleTheme} /> : null}
             <Button variant="ghost" size="sm" onClick={onToggleLocale}>
@@ -178,22 +162,6 @@ export function Layout({
         ) : null}
         {children}
       </main>
-
-      {isTopNavStyle ? (
-        <footer className="mac-statusbar">
-          <div className="mac-statusbar__inner">
-            <div className="mac-statusbar__engine">
-              <span className="mac-sidebar__engine-dot" aria-hidden="true" />
-              <span className="font-semibold text-[var(--ink-primary)]">MakeMKV</span>
-              <span>· {text.workbench.directCopy}</span>
-              <span className="hidden sm:inline opacity-75">· {text.workbench.engineSub}</span>
-            </div>
-            <div className="mac-statusbar__build">
-              {text.layout.buildTimeTitle}: {buildTime}
-            </div>
-          </div>
-        </footer>
-      ) : null}
     </div>
   );
 }

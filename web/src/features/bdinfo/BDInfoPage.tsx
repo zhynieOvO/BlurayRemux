@@ -225,7 +225,7 @@ export function BDInfoPage({
               {pasted ? (
                 <Check className="h-3.5 w-3.5 text-[#1a7f37] dark:text-[#30d158]" aria-hidden="true" />
               ) : (
-                <ClipboardPaste className="h-3.5 w-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
+                <ClipboardPaste className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff]" aria-hidden="true" />
               )}
               <span>{pasted ? text.bdinfo.pastedFeedback : text.bdinfo.pasteButton}</span>
             </Button>
@@ -265,9 +265,9 @@ export function BDInfoPage({
         {loading ? (
           <div
             role="status"
-            className="flex items-center gap-2.5 rounded-xl border border-[var(--accent-ring)] bg-[var(--accent-soft)] px-3.5 py-2.5 text-xs text-[var(--accent-ink)]"
+            className="flex items-center gap-2.5 rounded-xl border border-[#0071e3]/20 dark:border-[#0a84ff]/30 bg-[#0071e3]/[0.06] dark:bg-[#0a84ff]/[0.14] px-3.5 py-2.5 text-xs text-[#0055ad] dark:text-[#70c0ff]"
           >
-            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--accent)]" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#0071e3] dark:text-[#0a84ff]" aria-hidden="true" />
             <span>{text.bdinfo.resolvingHint}</span>
           </div>
         ) : null}

@@ -222,7 +222,7 @@ export function TrackEditorPage({
                       ? 'bg-transparent hover:bg-black/[0.015] dark:hover:bg-white/[0.025]'
                       : 'bg-black/[0.02] dark:bg-black/[0.16]',
                     isDropTarget &&
-                      'is-drop-target bg-[var(--accent-soft)] md:[&>td]:border-t-2 md:[&>td]:border-t-[var(--accent)] max-md:ring-2 max-md:ring-inset max-md:ring-[var(--accent)]'
+                      'is-drop-target bg-[#0071e3]/[0.07] dark:bg-[#0a84ff]/[0.14] md:[&>td]:border-t-2 md:[&>td]:border-t-[#0071e3] dark:md:[&>td]:border-t-[#0a84ff] max-md:ring-2 max-md:ring-inset max-md:ring-[#0071e3] dark:max-md:ring-[#0a84ff]'
                   )}
                   onDragEnter={() => setDropTarget({ group, trackId: track.id })}
                   onDragLeave={() =>
@@ -570,7 +570,7 @@ export function TrackEditorPage({
               aria-label={text.editor.recommendAudio}
               onClick={() => updateAudio(applyRecommendedTrackSelection(draft.audio))}
             >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff]" aria-hidden="true" />
               <span>{text.editor.recommendButton}</span>
             </Button>
           </div>
@@ -610,7 +610,7 @@ export function TrackEditorPage({
                 aria-label={text.editor.recommendSubtitles}
                 onClick={() => updateSubtitles(applyRecommendedTrackSelection(draft.subtitles))}
               >
-                <Sparkles className="h-3.5 w-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
+                <Sparkles className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff]" aria-hidden="true" />
                 <span>{text.editor.recommendButton}</span>
               </Button>
             </div>

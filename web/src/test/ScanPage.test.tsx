@@ -69,7 +69,7 @@ describe('ScanPage', () => {
 
     const radio = screen.getByRole('radio', { name: new RegExp(longPathSource.name, 'i') });
     expect(radio).toBeChecked();
-    expect(radio.closest('[data-selected="true"]')).toHaveClass('mac-card--selected');
+    expect(radio.closest('[data-selected="true"]')).toHaveClass('border-[#0071e3]');
   });
 
   it('keeps continue disabled until a source is selected and forwards selection changes', () => {

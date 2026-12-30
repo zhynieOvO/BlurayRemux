@@ -9,7 +9,7 @@ import { useTheme } from './useTheme';
 
 function App() {
   const workflow = useRemuxWorkflow();
-  const { theme, toggleTheme, themeStyle, setThemeStyle } = useTheme();
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     document.documentElement.lang = workflow.locale === 'zh' ? 'zh-CN' : 'en';
@@ -24,8 +24,6 @@ function App() {
       onToggleLocale={workflow.toggleLocale}
       theme={theme}
       onToggleTheme={toggleTheme}
-      themeStyle={themeStyle}
-      onSelectThemeStyle={setThemeStyle}
       onBackToScan={workflow.handleStartNextRemux}
       backToScanDisabled={workflow.currentJob?.status === 'running'}
       showViewActiveJob={workflow.currentJob?.status === 'running' && workflow.currentStep !== 'review'}

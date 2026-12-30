@@ -253,44 +253,4 @@ describe('Layout', () => {
     reviewStep.click();
     expect(onSelectStep).toHaveBeenCalledTimes(1);
   });
-
-  it('switches shell layout architecture and footer placement across all five theme styles', () => {
-    const context = {
-      source: 'Waiting',
-      playlist: 'Waiting',
-      output: 'Waiting',
-      task: 'Ready',
-    };
-
-    const { container, rerender } = render(
-      <Layout currentStep="scan" locale="zh" themeStyle="macos" onToggleLocale={vi.fn()} context={context}>
-        <div>body</div>
-      </Layout>
-    );
-
-    expect(container.querySelector('.mac-shell')).toHaveAttribute('data-layout', 'macos');
-    expect(container.querySelector('.mac-sidebar__engine')).not.toBeNull();
-    expect(container.querySelector('.mac-statusbar')).toBeNull();
-
-    for (const style of ['cinema', 'linear', 'paper'] as const) {
-      rerender(
-        <Layout currentStep="scan" locale="zh" themeStyle={style} onToggleLocale={vi.fn()} context={context}>
-          <div>body</div>
-        </Layout>
-      );
-      expect(container.querySelector('.mac-shell')).toHaveAttribute('data-layout', style);
-      expect(container.querySelector('.mac-sidebar__engine')).toBeNull();
-      expect(container.querySelector('.mac-statusbar')).not.toBeNull();
-      expect(screen.getAllByText(/构建时间:/)).toHaveLength(1);
-    }
-
-    rerender(
-      <Layout currentStep="scan" locale="zh" themeStyle="console" onToggleLocale={vi.fn()} context={context}>
-        <div>body</div>
-      </Layout>
-    );
-    expect(container.querySelector('.mac-shell')).toHaveAttribute('data-layout', 'console');
-    expect(container.querySelector('.mac-sidebar__engine')).not.toBeNull();
-    expect(container.querySelector('.mac-statusbar')).toBeNull();
-  });
 });

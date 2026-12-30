@@ -1,18 +1,10 @@
 :root {
-  /* ========================================================================
-     Theme Style 1: Apple macOS (Light — Default)
-     Left frosted Liquid Glass sidebar + macOS grouped card workbench
-     ======================================================================== */
+  /* Content layer (opaque Apple macOS grouped surfaces) */
   --bg-canvas: #f5f5f7;
-  --canvas-glow: none;
   --bg-surface: #ffffff;
   --bg-surface-hover: #fafafa;
   --bg-inset: #f2f2f7;
   --bg-control: #ffffff;
-  --bg-control-hover: #f5f5f7;
-  --bg-control-active: #ebebee;
-  --bg-ghost-hover: rgba(0, 0, 0, 0.055);
-  --bg-ghost-active: rgba(0, 0, 0, 0.09);
   --bg-segmented: rgba(118, 118, 128, 0.12);
   --bg-segmented-active: #ffffff;
   --bg-console: #1d1d1f;
@@ -23,7 +15,6 @@
   --bg-glass-toolbar: rgba(245, 245, 247, 0.76);
   --glass-border: rgba(0, 0, 0, 0.08);
   --glass-highlight: rgba(255, 255, 255, 0.72);
-  --glass-blur: 26px;
 
   /* Typography & ink (WCAG >= 4.5:1 verified) */
   --ink-primary: #1d1d1f;
@@ -34,18 +25,13 @@
   --separator: rgba(0, 0, 0, 0.08);
   --separator-strong: rgba(0, 0, 0, 0.15);
 
-  /* Accent & semantic colors */
+  /* Apple System Semantic Colors */
   --accent: #0071e3;
   --accent-hover: #0062c4;
   --accent-active: #0055ad;
-  --accent-fg: #ffffff;
   --accent-ink: #0066cc;
   --accent-soft: rgba(0, 113, 227, 0.1);
-  --accent-ring: rgba(0, 113, 227, 0.34);
-
-  --brand-bg: linear-gradient(180deg, #1e90ff 0%, #0062c4 100%);
-  --brand-fg: #ffffff;
-  --brand-shadow: 0 2px 6px rgba(0, 113, 227, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.45);
+  --accent-ring: rgba(0, 113, 227, 0.28);
 
   --success: #1a7f37;
   --success-soft: rgba(26, 127, 55, 0.1);
@@ -55,63 +41,46 @@
   --danger-hover: #b80012;
   --danger-soft: rgba(215, 0, 21, 0.08);
 
-  /* Radii & elevation */
-  --radius-card: 0.95rem;
-  --radius-control: 0.55rem;
-  --radius-nav: 0.6rem;
+  /* Elevation */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
   --shadow-control: 0 1px 1.5px rgba(0, 0, 0, 0.06), inset 0 0.5px 0 rgba(255, 255, 255, 0.8);
-  --shadow-primary: 0 1px 2px rgba(0, 113, 227, 0.3), inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
   --shadow-segmented: 0 1px 2.5px rgba(0, 0, 0, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
-  --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
-
-  --console-dot: rgba(22, 22, 20, 0.13);
-  --console-shadow: rgba(22, 22, 20, 0.22);
-  --console-card-shadow: rgba(22, 22, 20, 0.08);
-  --paper-shadow: 0 4px 20px rgba(74, 65, 53, 0.065), 0 1px 2px rgba(74, 65, 53, 0.05);
-  --font-serif-editorial: Georgia, "Songti SC", "Noto Serif SC", "STSong", "Times New Roman", serif;
 }
 
 .dark {
-  /* Theme Style 1: Apple macOS (Dark) */
+  /* Content layer (opaque macOS dark elevated surfaces) */
   --bg-canvas: #1c1c1e;
-  --canvas-glow: none;
   --bg-surface: #252528;
   --bg-surface-hover: #2c2c30;
   --bg-inset: #161618;
   --bg-control: #2c2c30;
-  --bg-control-hover: #36363b;
-  --bg-control-active: #3f3f45;
-  --bg-ghost-hover: rgba(255, 255, 255, 0.08);
-  --bg-ghost-active: rgba(255, 255, 255, 0.13);
   --bg-segmented: #161618;
   --bg-segmented-active: #3a3a40;
   --bg-console: #141416;
   --ink-console: #e5e5ea;
 
+  /* Functional layer (Liquid Glass — sidebar & sticky toolbar ONLY) */
   --bg-glass-sidebar: rgba(28, 28, 32, 0.78);
   --bg-glass-toolbar: rgba(28, 28, 30, 0.76);
   --glass-border: rgba(255, 255, 255, 0.1);
   --glass-highlight: rgba(255, 255, 255, 0.06);
 
+  /* Typography & ink */
   --ink-primary: #f5f5f7;
   --ink-secondary: #aeaeb2;
   --ink-tertiary: #98989d;
 
+  /* Hairlines & separators */
   --separator: rgba(255, 255, 255, 0.09);
   --separator-strong: rgba(255, 255, 255, 0.18);
 
+  /* Apple System Dark Semantic Colors */
   --accent: #0a84ff;
   --accent-hover: #2997ff;
   --accent-active: #0070e0;
-  --accent-fg: #ffffff;
   --accent-ink: #5ac8fa;
   --accent-soft: rgba(10, 132, 255, 0.18);
-  --accent-ring: rgba(10, 132, 255, 0.45);
-
-  --brand-bg: linear-gradient(180deg, #2b9aff 0%, #006ee6 100%);
-  --brand-fg: #ffffff;
-  --brand-shadow: 0 2px 8px rgba(10, 132, 255, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.32);
+  --accent-ring: rgba(10, 132, 255, 0.42);
 
   --success: #30d158;
   --success-soft: rgba(48, 209, 88, 0.16);
@@ -121,349 +90,19 @@
   --danger-hover: #ff6961;
   --danger-soft: rgba(255, 69, 58, 0.16);
 
+  /* Elevation */
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
   --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
-  --shadow-primary: 0 1px 3px rgba(10, 132, 255, 0.36), inset 0 0.5px 0 rgba(255, 255, 255, 0.24);
   --shadow-segmented: 0 1px 3px rgba(0, 0, 0, 0.42), inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
-  --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.09);
-
-  --console-dot: rgba(255, 255, 255, 0.09);
-  --console-shadow: rgba(0, 0, 0, 0.72);
-  --console-card-shadow: rgba(0, 0, 0, 0.45);
-  --paper-shadow: 0 6px 24px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(236, 228, 212, 0.08);
 }
 
-/* ==========================================================================
-   Theme Style 2: Cinema Gold (影院暗金 — Widescreen NLE Color Suite)
-   ========================================================================== */
-:root[data-theme-style="cinema"] {
-  --bg-canvas: #f6f3ee;
-  --canvas-glow: radial-gradient(80rem 28rem at 50% -6rem, rgba(180, 83, 9, 0.09), transparent 70%);
-  --bg-surface: #fffdf9;
-  --bg-surface-hover: #faf6ee;
-  --bg-inset: #eee8dd;
-  --bg-control: #fffdf9;
-  --bg-control-hover: #f5efe4;
-  --bg-control-active: #ece4d5;
-  --bg-segmented: rgba(120, 92, 54, 0.11);
-  --bg-segmented-active: #fffdf9;
-  --bg-glass-sidebar: rgba(247, 243, 236, 0.9);
-  --bg-glass-toolbar: rgba(246, 243, 238, 0.88);
-  --glass-border: rgba(88, 63, 33, 0.12);
-  --ink-primary: #221b14;
-  --ink-secondary: #5a4c3e;
-  --ink-tertiary: #786958;
-  --separator: rgba(88, 63, 33, 0.11);
-  --separator-strong: rgba(88, 63, 33, 0.22);
-
-  --accent: #b45309;
-  --accent-hover: #9a4507;
-  --accent-active: #7f3805;
-  --accent-fg: #ffffff;
-  --accent-ink: #9a4507;
-  --accent-soft: rgba(180, 83, 9, 0.11);
-  --accent-ring: rgba(180, 83, 9, 0.34);
-
-  --brand-bg: linear-gradient(180deg, #d97706 0%, #9a4507 100%);
-  --brand-fg: #ffffff;
-  --brand-shadow: 0 2px 8px rgba(180, 83, 9, 0.3), inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
-
-  --radius-card: 0.72rem;
-  --radius-control: 0.45rem;
-  --radius-nav: 0.45rem;
-  --shadow-primary: 0 2px 8px rgba(180, 83, 9, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.32);
-}
-
-.dark[data-theme-style="cinema"] {
-  --bg-canvas: #0e0d0c;
-  --canvas-glow: radial-gradient(84rem 30rem at 50% -8rem, rgba(245, 158, 11, 0.13), transparent 68%);
-  --bg-surface: #181614;
-  --bg-surface-hover: #201d19;
-  --bg-inset: #12100e;
-  --bg-control: #221f1b;
-  --bg-control-hover: #2c2721;
-  --bg-control-active: #362f27;
-  --bg-segmented: #12100e;
-  --bg-segmented-active: #2e2820;
-  --bg-console: #090807;
-  --bg-glass-sidebar: rgba(19, 17, 14, 0.9);
-  --bg-glass-toolbar: rgba(14, 13, 12, 0.88);
-  --glass-border: rgba(255, 224, 178, 0.11);
-  --glass-highlight: rgba(255, 224, 178, 0.06);
-  --ink-primary: #f7f1e6;
-  --ink-secondary: #b9ad9c;
-  --ink-tertiary: #978a78;
-  --separator: rgba(255, 224, 178, 0.1);
-  --separator-strong: rgba(255, 224, 178, 0.19);
-
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-active: #d97706;
-  --accent-fg: #161108;
-  --accent-ink: #fbbf24;
-  --accent-soft: rgba(245, 158, 11, 0.15);
-  --accent-ring: rgba(245, 158, 11, 0.44);
-
-  --brand-bg: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-  --brand-fg: #161108;
-  --brand-shadow: 0 2px 10px rgba(245, 158, 11, 0.36), inset 0 0.5px 0 rgba(255, 255, 255, 0.45);
-  --shadow-primary: 0 2px 10px rgba(245, 158, 11, 0.3), inset 0 0.5px 0 rgba(255, 255, 255, 0.38);
-}
-
-/* ==========================================================================
-   Theme Style 3: Linear Minimal (Linear 极简 — Top Tab Bar & Issue List)
-   ========================================================================== */
-:root[data-theme-style="linear"] {
-  --bg-canvas: #fafafa;
-  --canvas-glow: radial-gradient(64rem 24rem at 50% -6rem, rgba(79, 70, 229, 0.08), transparent 72%);
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #f6f6fa;
-  --bg-inset: #f2f2f5;
-  --bg-control: #ffffff;
-  --bg-control-hover: #f4f4f6;
-  --bg-control-active: #e9e9ee;
-  --bg-segmented: #f0f0f3;
-  --bg-segmented-active: #ffffff;
-  --bg-glass-sidebar: rgba(250, 250, 250, 0.9);
-  --bg-glass-toolbar: rgba(250, 250, 250, 0.88);
-  --glass-border: rgba(9, 9, 11, 0.09);
-  --ink-primary: #09090b;
-  --ink-secondary: #52525b;
-  --ink-tertiary: #71717a;
-  --separator: rgba(9, 9, 11, 0.09);
-  --separator-strong: rgba(9, 9, 11, 0.16);
-
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-active: #3730a3;
-  --accent-fg: #ffffff;
-  --accent-ink: #4338ca;
-  --accent-soft: rgba(79, 70, 229, 0.09);
-  --accent-ring: rgba(79, 70, 229, 0.34);
-
-  --brand-bg: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
-  --brand-fg: #ffffff;
-  --brand-shadow: 0 2px 8px rgba(79, 70, 229, 0.3), inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
-
-  --radius-card: 0.62rem;
-  --radius-control: 0.42rem;
-  --radius-nav: 0.42rem;
-  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.025);
-  --shadow-primary: 0 1px 2px rgba(79, 70, 229, 0.32), inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
-}
-
-.dark[data-theme-style="linear"] {
-  --bg-canvas: #09090b;
-  --canvas-glow: radial-gradient(68rem 28rem at 50% -6rem, rgba(99, 102, 241, 0.18), transparent 70%);
-  --bg-surface: #121216;
-  --bg-surface-hover: #18181f;
-  --bg-inset: #0d0d10;
-  --bg-control: #18181f;
-  --bg-control-hover: #22222b;
-  --bg-control-active: #2a2a36;
-  --bg-segmented: #0e0e12;
-  --bg-segmented-active: #23232e;
-  --bg-console: #060608;
-  --bg-glass-sidebar: rgba(9, 9, 11, 0.9);
-  --bg-glass-toolbar: rgba(9, 9, 11, 0.86);
-  --glass-border: rgba(255, 255, 255, 0.09);
-  --glass-highlight: rgba(255, 255, 255, 0.04);
-  --ink-primary: #f4f4f6;
-  --ink-secondary: #a1a1aa;
-  --ink-tertiary: #848490;
-  --separator: rgba(255, 255, 255, 0.09);
-  --separator-strong: rgba(255, 255, 255, 0.17);
-
-  --accent: #6366f1;
-  --accent-hover: #7579f7;
-  --accent-active: #4f46e5;
-  --accent-fg: #ffffff;
-  --accent-ink: #a5b4fc;
-  --accent-soft: rgba(99, 102, 241, 0.18);
-  --accent-ring: rgba(129, 140, 248, 0.48);
-
-  --brand-bg: linear-gradient(135deg, #818cf8 0%, #4f46e5 100%);
-  --brand-fg: #ffffff;
-  --brand-shadow: 0 2px 10px rgba(99, 102, 241, 0.42), inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
-  --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-  --shadow-primary: 0 1px 4px rgba(99, 102, 241, 0.4), inset 0 0.5px 0 rgba(255, 255, 255, 0.22);
-}
-
-/* ==========================================================================
-   Theme Style 4: Studio Console (工业控制台 — Right Rack & Tactile Hardware)
-   ========================================================================== */
-:root[data-theme-style="console"] {
-  --bg-canvas: #ecebe6;
-  --canvas-glow: radial-gradient(var(--console-dot) 1px, transparent 1px);
-  --bg-surface: #f9f8f5;
-  --bg-surface-hover: #f2f1ec;
-  --bg-inset: #e2e0d8;
-  --bg-control: #f9f8f5;
-  --bg-control-hover: #eeede7;
-  --bg-control-active: #e3e1d9;
-  --bg-segmented: #dedcd4;
-  --bg-segmented-active: #f9f8f5;
-  --bg-glass-sidebar: #e5e3dc;
-  --bg-glass-toolbar: rgba(236, 235, 230, 0.96);
-  --glass-border: rgba(22, 22, 20, 0.2);
-  --glass-blur: 6px;
-  --ink-primary: #161614;
-  --ink-secondary: #474742;
-  --ink-tertiary: #66665f;
-  --separator: rgba(22, 22, 20, 0.16);
-  --separator-strong: rgba(22, 22, 20, 0.3);
-
-  --accent: #c2410c;
-  --accent-hover: #a63608;
-  --accent-active: #8a2c06;
-  --accent-fg: #ffffff;
-  --accent-ink: #b83a09;
-  --accent-soft: rgba(194, 65, 12, 0.11);
-  --accent-ring: rgba(194, 65, 12, 0.34);
-
-  --brand-bg: #c2410c;
-  --brand-fg: #ffffff;
-  --brand-shadow: 2px 2px 0 rgba(22, 22, 20, 0.26);
-
-  --radius-card: 0.28rem;
-  --radius-control: 0.22rem;
-  --radius-nav: 0.22rem;
-  --shadow-card: 3px 3px 0 var(--console-card-shadow);
-  --shadow-control: 2px 2px 0 var(--console-shadow);
-  --shadow-primary: 2px 2px 0 rgba(22, 22, 20, 0.38);
-  --shadow-segmented: 1px 1px 0 rgba(22, 22, 20, 0.18);
-  --shadow-popover: 4px 4px 0 rgba(22, 22, 20, 0.24);
-}
-
-.dark[data-theme-style="console"] {
-  --bg-canvas: #111214;
-  --canvas-glow: radial-gradient(var(--console-dot) 1px, transparent 1px);
-  --bg-surface: #191b1e;
-  --bg-surface-hover: #212428;
-  --bg-inset: #0e1012;
-  --bg-control: #202327;
-  --bg-control-hover: #292d33;
-  --bg-control-active: #32373e;
-  --bg-segmented: #0d0e10;
-  --bg-segmented-active: #272b31;
-  --bg-console: #090a0c;
-  --bg-glass-sidebar: #16181b;
-  --bg-glass-toolbar: rgba(17, 18, 20, 0.96);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --glass-highlight: rgba(255, 255, 255, 0.04);
-  --ink-primary: #f2f2ee;
-  --ink-secondary: #a8adb5;
-  --ink-tertiary: #888e96;
-  --separator: rgba(255, 255, 255, 0.13);
-  --separator-strong: rgba(255, 255, 255, 0.25);
-
-  --accent: #f97316;
-  --accent-hover: #fb923c;
-  --accent-active: #ea580c;
-  --accent-fg: #140b04;
-  --accent-ink: #fb923c;
-  --accent-soft: rgba(249, 115, 22, 0.16);
-  --accent-ring: rgba(249, 115, 22, 0.45);
-
-  --brand-bg: #f97316;
-  --brand-fg: #140b04;
-  --brand-shadow: 2px 2px 0 rgba(0, 0, 0, 0.72);
-  --shadow-card: 3px 3px 0 var(--console-card-shadow);
-  --shadow-control: 2px 2px 0 var(--console-shadow);
-  --shadow-primary: 2px 2px 0 rgba(0, 0, 0, 0.78);
-  --shadow-popover: 4px 4px 0 rgba(0, 0, 0, 0.78);
-}
-
-/* ==========================================================================
-   Theme Style 5: Warm Paper (暖纸护眼 — Centered Editorial Desk & Capsules)
-   ========================================================================== */
-:root[data-theme-style="paper"] {
-  --bg-canvas: #f4f0e8;
-  --canvas-glow: none;
-  --bg-surface: #fcfaf5;
-  --bg-surface-hover: #f7f3eb;
-  --bg-inset: #eae4d8;
-  --bg-control: #fcfaf5;
-  --bg-control-hover: #f2ece0;
-  --bg-control-active: #e8e0d0;
-  --bg-segmented: rgba(94, 83, 68, 0.11);
-  --bg-segmented-active: #fcfaf5;
-  --bg-glass-sidebar: rgba(244, 240, 232, 0.9);
-  --bg-glass-toolbar: rgba(244, 240, 232, 0.88);
-  --glass-border: rgba(74, 65, 53, 0.11);
-  --ink-primary: #2a2622;
-  --ink-secondary: #5c544b;
-  --ink-tertiary: #786f64;
-  --separator: rgba(74, 65, 53, 0.1);
-  --separator-strong: rgba(74, 65, 53, 0.19);
-
-  --accent: #1f6f54;
-  --accent-hover: #195b44;
-  --accent-active: #144937;
-  --accent-fg: #ffffff;
-  --accent-ink: #1a634b;
-  --accent-soft: rgba(31, 111, 84, 0.11);
-  --accent-ring: rgba(31, 111, 84, 0.32);
-
-  --brand-bg: linear-gradient(180deg, #278867 0%, #195b44 100%);
-  --brand-fg: #ffffff;
-  --brand-shadow: 0 2px 6px rgba(31, 111, 84, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
-
-  --radius-card: 1.25rem;
-  --radius-control: 9999px;
-  --radius-nav: 9999px;
-  --shadow-card: var(--paper-shadow);
-  --shadow-primary: 0 2px 6px rgba(31, 111, 84, 0.26), inset 0 0.5px 0 rgba(255, 255, 255, 0.24);
-}
-
-.dark[data-theme-style="paper"] {
-  --bg-canvas: #191815;
-  --canvas-glow: none;
-  --bg-surface: #23211d;
-  --bg-surface-hover: #2b2924;
-  --bg-inset: #141310;
-  --bg-control: #2a2823;
-  --bg-control-hover: #34312b;
-  --bg-control-active: #3d3932;
-  --bg-segmented: #141310;
-  --bg-segmented-active: #35322c;
-  --bg-console: #12110e;
-  --bg-glass-sidebar: rgba(25, 24, 21, 0.9);
-  --bg-glass-toolbar: rgba(25, 24, 21, 0.88);
-  --glass-border: rgba(236, 228, 212, 0.11);
-  --glass-highlight: rgba(236, 228, 212, 0.05);
-  --ink-primary: #ece6dc;
-  --ink-secondary: #b5aca0;
-  --ink-tertiary: #968d82;
-  --separator: rgba(236, 228, 212, 0.09);
-  --separator-strong: rgba(236, 228, 212, 0.18);
-
-  --accent: #34a87d;
-  --accent-hover: #42bc8f;
-  --accent-active: #288d68;
-  --accent-fg: #0b1913;
-  --accent-ink: #5fd1a4;
-  --accent-soft: rgba(52, 168, 125, 0.17);
-  --accent-ring: rgba(52, 168, 125, 0.42);
-
-  --brand-bg: linear-gradient(180deg, #42bc8f 0%, #247c5b 100%);
-  --brand-fg: #0b1913;
-  --brand-shadow: 0 2px 8px rgba(52, 168, 125, 0.3), inset 0 0.5px 0 rgba(255, 255, 255, 0.32);
-  --shadow-card: var(--paper-shadow);
-  --shadow-primary: 0 2px 6px rgba(52, 168, 125, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
-}
-
-/* ==========================================================================
-   Base Shell & Default (macOS) Layout
-   ========================================================================== */
+/* Shell Layout: macOS Split View (Translucent Sidebar + Sticky Glass Toolbar + Opaque Content Canvas) */
 .mac-shell {
   display: grid;
   min-height: 100dvh;
   grid-template: auto 1fr / 15.75rem minmax(0, 1fr);
-  background-color: var(--bg-canvas);
-  background-image: var(--canvas-glow);
+  background: var(--bg-canvas);
   color: var(--ink-primary);
-  transition: background-color 180ms ease, color 180ms ease;
 }
 
 .mac-shell__skip {
@@ -471,7 +110,7 @@
   inset: 0.6rem auto auto 0.6rem;
   z-index: 60;
   transform: translateY(-200%);
-  border-radius: var(--radius-control);
+  border-radius: 0.625rem;
   padding: 0.55rem 0.9rem;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -487,6 +126,7 @@
   outline-offset: 2px;
 }
 
+/* Functional Layer 1: macOS Translucent Sidebar */
 .mac-sidebar {
   grid-area: 1 / 1 / -1;
   position: sticky;
@@ -496,8 +136,8 @@
   flex-direction: column;
   padding: 1.15rem 0.85rem 1.15rem;
   background: var(--bg-glass-sidebar);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
+  backdrop-filter: blur(26px) saturate(1.45);
+  -webkit-backdrop-filter: blur(26px) saturate(1.45);
   border-inline-end: 1px solid var(--glass-border);
   box-shadow: inset -0.5px 0 0 var(--glass-highlight);
   z-index: 20;
@@ -525,9 +165,11 @@
   width: 2rem;
   height: 2rem;
   border-radius: 0.54rem;
-  background: var(--brand-bg);
-  box-shadow: var(--brand-shadow);
-  color: var(--brand-fg);
+  background: linear-gradient(180deg, #1e90ff 0%, #0062c4 100%);
+  box-shadow:
+    0 2px 6px rgba(0, 113, 227, 0.28),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.45);
+  color: #ffffff;
   flex: none;
 }
 
@@ -559,18 +201,18 @@
   min-height: 2.35rem;
   padding: 0.42rem 0.65rem;
   border: 1px solid transparent;
-  border-radius: var(--radius-nav);
+  border-radius: 0.6rem;
   background: transparent;
   color: var(--ink-secondary);
   font-size: 0.84rem;
   font-weight: 500;
   text-align: left;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
   cursor: pointer;
 }
 
 .mac-nav__item:hover:not(:disabled):not([aria-current="step"]) {
-  background: var(--bg-ghost-hover);
+  background: rgba(120, 120, 128, 0.1);
   color: var(--ink-primary);
 }
 
@@ -613,7 +255,7 @@
 
 .mac-nav__item[aria-current="step"] .mac-nav__badge {
   background: var(--accent);
-  color: var(--accent-fg);
+  color: #ffffff;
 }
 
 .mac-nav__label {
@@ -627,7 +269,7 @@
 .mac-sidebar__engine {
   margin-top: auto;
   padding: 0.75rem;
-  border-radius: calc(var(--radius-card) - 0.15rem);
+  border-radius: 0.75rem;
   background: rgba(120, 120, 128, 0.08);
   border: 1px solid var(--separator);
   display: flex;
@@ -667,16 +309,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Unified Toolbar */
+/* Functional Layer 2: macOS Sticky Translucent Unified Toolbar */
 .mac-toolbar {
   grid-area: 1 / 2;
   position: sticky;
   top: 0;
-  z-index: 25;
+  z-index: 15;
   padding-inline: clamp(1rem, 3vw, 2.5rem);
   background: var(--bg-glass-toolbar);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
+  backdrop-filter: blur(26px) saturate(1.45);
+  -webkit-backdrop-filter: blur(26px) saturate(1.45);
   border-block-end: 1px solid var(--glass-border);
 }
 
@@ -693,7 +335,7 @@
 .mac-toolbar__lead {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   min-width: 0;
 }
 
@@ -714,157 +356,7 @@
   gap: 0.35rem;
 }
 
-/* Bottom Status Rail (Top-Navigation Themes: Cinema, Linear, Paper) */
-.mac-statusbar {
-  grid-area: 4 / 1;
-  padding-inline: clamp(1rem, 3vw, 2.5rem);
-  border-block-start: 1px solid var(--separator);
-  background: var(--bg-surface);
-}
-
-.mac-statusbar__inner {
-  max-width: 70rem;
-  margin-inline: auto;
-  min-height: 2.5rem;
-  padding-block: 0.45rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1.25rem;
-  font-size: 0.73rem;
-  color: var(--ink-tertiary);
-}
-
-.mac-statusbar__engine {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
-.mac-statusbar__build {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Popover Menu (Theme Style Picker) */
-.mac-popover {
-  position: absolute;
-  top: calc(100% + 0.45rem);
-  right: 0;
-  width: 18.5rem;
-  max-width: calc(100vw - 1.5rem);
-  padding: 0.45rem;
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-  border: 1px solid var(--separator-strong);
-  box-shadow: var(--shadow-popover);
-  z-index: 40;
-}
-
-.mac-popover__header {
-  padding: 0.35rem 0.55rem 0.45rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--ink-tertiary);
-}
-
-.mac-popover__list {
-  display: grid;
-  gap: 0.2rem;
-}
-
-.mac-popover__item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.5rem 0.55rem;
-  border: 1px solid transparent;
-  border-radius: 0.55rem;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.mac-popover__item:hover {
-  background: var(--bg-ghost-hover);
-}
-
-.mac-popover__item[aria-checked="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent-ring);
-}
-
-.mac-popover__item:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-}
-
-.mac-popover__swatch {
-  width: 2.15rem;
-  height: 1.65rem;
-  padding: 0.22rem;
-  border-radius: 0.4rem;
-  border: 1px solid var(--separator-strong);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.mac-popover__swatch-card {
-  width: 100%;
-  height: 100%;
-  border-radius: 0.22rem;
-  padding: 0.16rem;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  border: 0.5px solid rgba(128, 128, 128, 0.24);
-}
-
-.mac-popover__swatch-accent {
-  width: 0.58rem;
-  height: 0.34rem;
-  border-radius: 9999px;
-}
-
-.mac-popover__copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  gap: 0.08rem;
-}
-
-.mac-popover__title {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink-primary);
-  line-height: 1.25;
-}
-
-.mac-popover__desc {
-  font-size: 0.7rem;
-  color: var(--ink-tertiary);
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mac-popover__check {
-  width: 1rem;
-  display: grid;
-  place-items: center;
-  color: var(--accent-ink);
-  flex: none;
-}
-
-/* Main Workspace */
+/* Content Layer: Main Scroll Workspace */
 .mac-main {
   width: 100%;
   max-width: 70rem;
@@ -875,14 +367,14 @@
   outline: none;
 }
 
-/* Active Session Inspector Strip */
+/* Active Session Inspector Strip (Content Layer, Opaque) */
 .mac-context {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
   margin-block-end: clamp(1rem, 2vw, 1.5rem);
   padding: 0.7rem 0.95rem;
-  border-radius: var(--radius-card);
+  border-radius: 0.875rem;
   background: var(--bg-surface);
   border: 1px solid var(--separator);
   box-shadow: var(--shadow-card);
@@ -981,18 +473,12 @@
   flex: none;
 }
 
-/* Grouped Content Cards */
+/* Content Layer Surface Cards (Opaque macOS Grouped Panels — NO glass) */
 .mac-card {
-  border-radius: var(--radius-card);
+  border-radius: 0.95rem;
   background: var(--bg-surface);
   border: 1px solid var(--separator);
   box-shadow: var(--shadow-card);
-}
-
-.mac-card--selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 2px var(--accent-ring);
 }
 
 .mac-pill {
@@ -1008,13 +494,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Segmented Control */
+/* Apple Segmented Control */
 .mac-segmented {
   display: inline-flex;
   align-items: center;
   height: 2.25rem;
   padding: 0.1875rem;
-  border-radius: var(--radius-control);
+  border-radius: 0.625rem;
   background: var(--bg-segmented);
   border: 1px solid var(--separator);
   gap: 0.125rem;
@@ -1028,7 +514,7 @@
   height: 100%;
   padding-inline: 0.72rem;
   border: 0;
-  border-radius: calc(var(--radius-control) - 0.14rem);
+  border-radius: 0.45rem;
   background: transparent;
   color: var(--ink-secondary);
   font-size: 0.8125rem;
@@ -1069,10 +555,10 @@
   outline-offset: -1px;
 }
 
-/* Text Input & Textarea */
+/* macOS Text Input & Textarea */
 .mac-input {
   width: 100%;
-  border-radius: 0.55rem;
+  border-radius: 0.625rem;
   border: 1px solid var(--separator-strong);
   background: var(--bg-surface);
   color: var(--ink-primary);
@@ -1096,7 +582,7 @@
   text-align: center;
   gap: 0.65rem;
   padding: clamp(2.5rem, 7vw, 4.25rem) 1.25rem;
-  border-radius: var(--radius-card);
+  border-radius: 1rem;
   background: var(--bg-surface);
   border: 1px dashed var(--separator-strong);
 }
@@ -1106,7 +592,7 @@
   place-items: center;
   width: 3.4rem;
   height: 3.4rem;
-  border-radius: var(--radius-card);
+  border-radius: 0.95rem;
   background: var(--accent-soft);
   color: var(--accent-ink);
   margin-bottom: 0.15rem;
@@ -1136,570 +622,25 @@
   animation: mac-progress-sheen 1.8s ease-in-out infinite;
 }
 
-/* ==========================================================================
-   BESPOKE UI ARCHITECTURE 2: CINEMA GOLD (Widescreen Top Timeline & NLE Deck)
-   ========================================================================== */
-[data-theme-style="cinema"] .mac-shell {
-  grid-template: auto auto 1fr auto / minmax(0, 1fr);
-}
-
-[data-theme-style="cinema"] .mac-toolbar {
-  grid-area: 1 / 1;
-}
-
-[data-theme-style="cinema"] .mac-toolbar__inner,
-[data-theme-style="cinema"] .mac-main,
-[data-theme-style="cinema"] .mac-statusbar__inner {
-  max-width: 78rem;
-}
-
-[data-theme-style="cinema"] .mac-toolbar__lead > .mac-brand {
-  display: inline-flex;
-}
-
-[data-theme-style="cinema"] .mac-toolbar__workspace {
-  padding-inline-start: 0.65rem;
-  border-inline-start: 1px solid var(--separator-strong);
-  letter-spacing: 0.04em;
-  font-size: 0.75rem;
-}
-
-[data-theme-style="cinema"] .mac-sidebar {
-  grid-area: 2 / 1;
-  position: sticky;
-  top: 3.35rem;
-  height: auto;
-  padding: 0.55rem clamp(1rem, 3vw, 2.5rem);
-  border-inline-end: 0;
-  border-block-end: 1px solid var(--glass-border);
-  box-shadow: none;
-  z-index: 16;
-}
-
-[data-theme-style="cinema"] .mac-sidebar__brand,
-[data-theme-style="cinema"] .mac-nav__caption {
-  display: none;
-}
-
-[data-theme-style="cinema"] .mac-nav {
-  width: 100%;
-  max-width: 78rem;
-  margin: 0 auto;
-}
-
-[data-theme-style="cinema"] .mac-nav__list {
-  position: relative;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.55rem;
-}
-
-[data-theme-style="cinema"] .mac-nav__list::before {
-  content: "";
-  position: absolute;
-  left: 12%;
-  right: 12%;
-  top: 50%;
-  height: 1px;
-  background: var(--separator-strong);
-  pointer-events: none;
-  z-index: 0;
-}
-
-[data-theme-style="cinema"] .mac-nav__entry {
-  position: relative;
-  z-index: 1;
-}
-
-[data-theme-style="cinema"] .mac-nav__item {
-  justify-content: center;
-  min-height: 2.3rem;
-  padding: 0.38rem 0.75rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--separator);
-  border-radius: 0.45rem;
-}
-
-[data-theme-style="cinema"] .mac-nav__item[aria-current="step"] {
-  background: var(--bg-surface);
-  border-color: var(--accent);
-  border-bottom: 2px solid var(--accent);
-  box-shadow: 0 2px 12px var(--accent-soft);
-}
-
-[data-theme-style="cinema"] .mac-nav__badge {
-  border-radius: 9999px;
-}
-
-[data-theme-style="cinema"] .mac-nav__label {
-  flex: initial;
-}
-
-[data-theme-style="cinema"] .mac-heading {
-  padding-block-end: 0.85rem;
-  border-block-end: 1px solid var(--separator);
-}
-
-[data-theme-style="cinema"] .mac-heading__eyebrow {
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-size: 0.7rem;
-}
-
-[data-theme-style="cinema"] .mac-source-card.mac-card--selected {
-  border-inline-start: 3px solid var(--accent);
-}
-
-[data-theme-style="cinema"] .mac-btn--primary {
-  letter-spacing: 0.02em;
-  font-weight: 600;
-}
-
-[data-theme-style="cinema"] .mac-progress-track {
-  height: 0.45rem;
-}
-
-[data-theme-style="cinema"] .mac-statusbar {
-  font-family: var(--font-mono);
-}
-
-/* ==========================================================================
-   BESPOKE UI ARCHITECTURE 3: LINEAR MINIMAL (Top Underline Tabs & Issue List)
-   ========================================================================== */
-[data-theme-style="linear"] .mac-shell {
-  grid-template: auto auto 1fr auto / minmax(0, 1fr);
-}
-
-[data-theme-style="linear"] .mac-toolbar {
-  grid-area: 1 / 1;
-}
-
-[data-theme-style="linear"] .mac-toolbar__inner,
-[data-theme-style="linear"] .mac-main,
-[data-theme-style="linear"] .mac-statusbar__inner {
-  max-width: 62rem;
-}
-
-[data-theme-style="linear"] .mac-toolbar__lead > .mac-brand {
-  display: inline-flex;
-}
-
-[data-theme-style="linear"] .mac-sidebar {
-  grid-area: 2 / 1;
-  position: sticky;
-  top: 3.35rem;
-  height: auto;
-  padding: 0 clamp(1rem, 3vw, 2.5rem);
-  border-inline-end: 0;
-  border-block-end: 1px solid var(--separator);
-  box-shadow: none;
-  z-index: 16;
-}
-
-[data-theme-style="linear"] .mac-sidebar__brand,
-[data-theme-style="linear"] .mac-nav__caption {
-  display: none;
-}
-
-[data-theme-style="linear"] .mac-nav {
-  width: 100%;
-  max-width: 62rem;
-  margin: 0 auto;
-}
-
-[data-theme-style="linear"] .mac-nav__list {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  overflow-x: auto;
-}
-
-[data-theme-style="linear"] .mac-nav__item {
-  width: auto;
-  min-height: 2.6rem;
-  padding: 0.45rem 0.75rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  margin-bottom: -1px;
-  background: transparent;
-}
-
-[data-theme-style="linear"] .mac-nav__item:hover:not(:disabled):not([aria-current="step"]) {
-  background: transparent;
-  color: var(--ink-primary);
-}
-
-[data-theme-style="linear"] .mac-nav__item[aria-current="step"] {
-  background: transparent;
-  border-bottom-color: var(--accent);
-  color: var(--ink-primary);
-}
-
-[data-theme-style="linear"] .mac-nav__badge {
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 0.32rem;
-  font-size: 0.68rem;
-}
-
-[data-theme-style="linear"] .mac-nav__label {
-  flex: initial;
-}
-
-/* Linear signature: single-column dense issue-list source view */
-[data-theme-style="linear"] .mac-source-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  border: 1px solid var(--separator);
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-  overflow: hidden;
-}
-
-[data-theme-style="linear"] .mac-source-card {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  border-bottom: 1px solid var(--separator);
-}
-
-[data-theme-style="linear"] .mac-source-card:last-child {
-  border-bottom: 0;
-}
-
-[data-theme-style="linear"] .mac-source-card:hover:not(.mac-card--selected) {
-  background: var(--bg-surface-hover);
-}
-
-[data-theme-style="linear"] .mac-source-card.mac-card--selected {
-  background: var(--accent-soft);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-[data-theme-style="linear"] .mac-source-card__body {
-  padding: 0.85rem 1.05rem;
-  gap: 0.38rem;
-}
-
-[data-theme-style="linear"] .mac-source-card__title {
-  font-size: 0.85rem;
-}
-
-[data-theme-style="linear"] .mac-source-card__path {
-  font-size: 0.7rem;
-}
-
-[data-theme-style="linear"] .mac-source-card__footer {
-  padding: 0.45rem 1.05rem;
-}
-
-[data-theme-style="linear"] .mac-statusbar {
-  background: transparent;
-}
-
-/* ==========================================================================
-   BESPOKE UI ARCHITECTURE 4: STUDIO CONSOLE (Right Rack & Tactile Hardware)
-   ========================================================================== */
-[data-theme-style="console"] .mac-shell {
-  grid-template: auto 1fr / minmax(0, 1fr) 16.25rem;
-  background-size: 18px 18px;
-}
-
-[data-theme-style="console"] .mac-sidebar {
-  grid-area: 1 / 2 / -1;
-  border-inline-end: 0;
-  border-inline-start: 1.5px solid var(--separator-strong);
-  box-shadow: none;
-}
-
-[data-theme-style="console"] .mac-toolbar {
-  grid-area: 1 / 1;
-  border-block-end: 1.5px solid var(--separator-strong);
-}
-
-[data-theme-style="console"] .mac-main {
-  grid-area: 2 / 1;
-}
-
-[data-theme-style="console"] .mac-brand__mark {
-  border-radius: 0.22rem;
-}
-
-[data-theme-style="console"] .mac-heading__eyebrow,
-[data-theme-style="console"] .mac-nav__caption,
-[data-theme-style="console"] .mac-sidebar__build,
-[data-theme-style="console"] .mac-btn,
-[data-theme-style="console"] .mac-pill {
-  font-family: var(--font-mono);
-  letter-spacing: 0.03em;
-}
-
-[data-theme-style="console"] .mac-heading__eyebrow,
-[data-theme-style="console"] .mac-nav__caption {
-  text-transform: uppercase;
-}
-
-[data-theme-style="console"] .mac-nav__list {
-  gap: 0.4rem;
-}
-
-[data-theme-style="console"] .mac-nav__item {
-  border: 1px solid var(--separator-strong);
-  background: var(--bg-surface);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-[data-theme-style="console"] .mac-nav__item[aria-current="step"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: 2px 2px 0 var(--accent);
-}
-
-[data-theme-style="console"] .mac-nav__badge {
-  border-radius: 0.16rem;
-  font-family: var(--font-mono);
-}
-
-[data-theme-style="console"] .mac-sidebar__engine {
-  border: 1.5px solid var(--separator-strong);
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-}
-
-[data-theme-style="console"] .mac-sidebar__engine-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 1.5px;
-}
-
-[data-theme-style="console"] .mac-card {
-  border: 1.5px solid var(--separator-strong);
-}
-
-[data-theme-style="console"] .mac-card--selected {
-  border-color: var(--accent);
-  box-shadow: 3px 3px 0 var(--accent);
-}
-
-[data-theme-style="console"] .mac-btn--primary,
-[data-theme-style="console"] .mac-btn--subtle,
-[data-theme-style="console"] .mac-btn--danger {
-  border: 1.5px solid var(--separator-strong);
-}
-
-[data-theme-style="console"] .mac-btn--primary {
-  border-color: var(--accent-active);
-}
-
-[data-theme-style="console"] .mac-btn--primary:active,
-[data-theme-style="console"] .mac-btn--subtle:active,
-[data-theme-style="console"] .mac-btn--danger:active {
-  transform: translate(1.5px, 1.5px);
-  box-shadow: none;
-}
-
-[data-theme-style="console"] .mac-switch {
-  border-radius: 0.25rem;
-  border: 1px solid var(--separator-strong);
-}
-
-[data-theme-style="console"] .mac-switch__thumb {
-  border-radius: 0.14rem;
-}
-
-[data-theme-style="console"] .mac-radio-dot {
-  border-radius: 0.2rem;
-}
-
-[data-theme-style="console"] .mac-input {
-  border-radius: 0.22rem;
-  border-width: 1.5px;
-}
-
-[data-theme-style="console"] .mac-segmented {
-  border-width: 1.5px;
-  border-color: var(--separator-strong);
-}
-
-[data-theme-style="console"] .mac-segmented__btn {
-  border-radius: 0.14rem;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-}
-
-[data-theme-style="console"] .mac-progress-track,
-[data-theme-style="console"] .mac-progress-fill,
-[data-theme-style="console"] .mac-console-pre {
-  border-radius: 0.22rem;
-}
-
-[data-theme-style="console"] .mac-popover {
-  border-width: 1.5px;
-}
-
-[data-theme-style="console"] .mac-popover__item {
-  border-radius: 0.2rem;
-}
-
-/* ==========================================================================
-   BESPOKE UI ARCHITECTURE 5: WARM PAPER (Centered Editorial Desk & Capsules)
-   ========================================================================== */
-[data-theme-style="paper"] .mac-shell {
-  grid-template: auto auto 1fr auto / minmax(0, 1fr);
-}
-
-[data-theme-style="paper"] .mac-toolbar {
-  grid-area: 1 / 1;
-}
-
-[data-theme-style="paper"] .mac-toolbar__inner,
-[data-theme-style="paper"] .mac-main,
-[data-theme-style="paper"] .mac-statusbar__inner {
-  max-width: 58rem;
-}
-
-[data-theme-style="paper"] .mac-toolbar__lead > .mac-brand {
-  display: inline-flex;
-}
-
-[data-theme-style="paper"] .mac-brand,
-[data-theme-style="paper"] .mac-heading__title,
-[data-theme-style="paper"] .mac-card h2 {
-  font-family: var(--font-serif-editorial);
-}
-
-[data-theme-style="paper"] .mac-heading__title {
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-
-[data-theme-style="paper"] .mac-brand__mark {
-  border-radius: 9999px;
-}
-
-[data-theme-style="paper"] .mac-sidebar {
-  grid-area: 2 / 1;
-  position: sticky;
-  top: 3.35rem;
-  height: auto;
-  padding: 0.55rem clamp(1rem, 3vw, 2.5rem);
-  border-inline-end: 0;
-  border-block-end: 1px solid var(--separator);
-  box-shadow: none;
-  z-index: 16;
-}
-
-[data-theme-style="paper"] .mac-sidebar__brand,
-[data-theme-style="paper"] .mac-nav__caption {
-  display: none;
-}
-
-[data-theme-style="paper"] .mac-nav {
-  width: 100%;
-  max-width: 58rem;
-  margin: 0 auto;
-}
-
-[data-theme-style="paper"] .mac-nav__list {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-[data-theme-style="paper"] .mac-nav__item {
-  width: auto;
-  min-height: 2.15rem;
-  padding: 0.3rem 0.9rem 0.3rem 0.4rem;
-  border-radius: 9999px;
-  border: 1px solid transparent;
-}
-
-[data-theme-style="paper"] .mac-nav__item[aria-current="step"] {
-  border-color: var(--accent-ring);
-  background: var(--accent-soft);
-}
-
-[data-theme-style="paper"] .mac-nav__badge {
-  border-radius: 9999px;
-}
-
-[data-theme-style="paper"] .mac-nav__label {
-  flex: initial;
-}
-
-[data-theme-style="paper"] .mac-btn {
-  border-radius: 9999px;
-  padding-inline: 1rem;
-}
-
-[data-theme-style="paper"] .mac-btn.h-8 {
-  padding-inline: 0.8rem;
-}
-
-[data-theme-style="paper"] .mac-segmented {
-  border-radius: 9999px;
-  padding: 0.22rem;
-}
-
-[data-theme-style="paper"] .mac-segmented__btn {
-  border-radius: 9999px;
-  padding-inline: 0.82rem;
-}
-
-[data-theme-style="paper"] .mac-search-input {
-  border-radius: 9999px;
-}
-
-[data-theme-style="paper"] .mac-source-card__body {
-  padding: 1.2rem;
-  gap: 0.7rem;
-}
-
-[data-theme-style="paper"] .mac-card--selected {
-  box-shadow: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent);
-}
-
-[data-theme-style="paper"] .mac-statusbar {
-  background: transparent;
-}
-
-[data-theme-style="paper"] .mac-statusbar__inner {
-  justify-content: center;
-  gap: 0.75rem 1.5rem;
-  padding-block: 0.85rem;
-}
-
-/* ==========================================================================
-   Responsive Breakpoints (All 5 Styles)
-   ========================================================================== */
+/* Responsive Breakpoints */
 @media (min-width: 58.001rem) {
-  .mac-shell[data-layout="macos"] .mac-toolbar__lead > .mac-brand,
-  .mac-shell[data-layout="console"] .mac-toolbar__lead > .mac-brand {
+  .mac-toolbar__lead > .mac-brand {
     display: none;
   }
 }
 
 @media (max-width: 58rem) {
-  .mac-shell,
-  [data-theme-style="console"] .mac-shell {
-    grid-template: auto auto 1fr auto / minmax(0, 1fr);
+  .mac-shell {
+    grid-template: auto auto 1fr / minmax(0, 1fr);
   }
 
-  .mac-sidebar,
-  [data-theme-style="console"] .mac-sidebar {
+  .mac-sidebar {
     grid-area: 2 / 1;
     position: sticky;
     top: 3.35rem;
     height: auto;
     padding: 0.5rem clamp(1rem, 3vw, 2.5rem);
     border-inline-end: 0;
-    border-inline-start: 0;
     border-block-end: 1px solid var(--glass-border);
     box-shadow: none;
     z-index: 14;
@@ -1715,22 +656,12 @@
     margin: 0;
   }
 
-  .mac-nav__list,
-  [data-theme-style="linear"] .mac-nav__list,
-  [data-theme-style="paper"] .mac-nav__list {
-    display: grid;
+  .mac-nav__list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.25rem;
   }
 
-  [data-theme-style="cinema"] .mac-nav__list::before {
-    display: none;
-  }
-
-  .mac-nav__item,
-  [data-theme-style="linear"] .mac-nav__item,
-  [data-theme-style="paper"] .mac-nav__item {
-    width: 100%;
+  .mac-nav__item {
     justify-content: center;
     padding: 0.38rem 0.35rem;
     min-height: 2.25rem;
@@ -1741,14 +672,8 @@
     flex: initial;
   }
 
-  .mac-toolbar,
-  [data-theme-style="console"] .mac-toolbar {
+  .mac-toolbar {
     grid-area: 1 / 1;
-  }
-
-  .mac-main,
-  [data-theme-style="console"] .mac-main {
-    grid-area: 3 / 1;
   }
 
   .mac-toolbar__workspace {
@@ -1781,7 +706,7 @@
   }
 }
 
-/* Accessibility Media Queries */
+/* Apple Accessibility Media Queries: Reduce Transparency, Increase Contrast, Reduce Motion */
 @media (prefers-reduced-transparency: reduce) {
   .mac-sidebar,
   .mac-toolbar {

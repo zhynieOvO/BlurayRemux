@@ -1,5 +1,4 @@
 import type { ResolveWarning } from './api/types';
-import type { ThemeStyle } from './theme';
 
 export type Locale = 'zh' | 'en';
 
@@ -30,9 +29,6 @@ type MessageSet = {
     themeDark: string;
     themeToLight: string;
     themeToDark: string;
-    themeStyleButton: string;
-    themeStyleHeading: string;
-    themeStyles: Record<ThemeStyle, { name: string; description: string }>;
     backToScan: string;
     viewActiveJob: string;
     buildTimeTitle: string;
@@ -210,30 +206,6 @@ export const messages: Record<Locale, MessageSet> = {
       themeDark: '深色',
       themeToLight: '切换到浅色主题',
       themeToDark: '切换到深色主题',
-      themeStyleButton: '切换界面风格',
-      themeStyleHeading: '界面风格',
-      themeStyles: {
-        macos: {
-          name: 'macOS',
-          description: '左侧磨砂分栏 · 苹果卡片工作台',
-        },
-        cinema: {
-          name: '影院暗金',
-          description: '无侧栏宽屏时间轴 · 后期调色台',
-        },
-        linear: {
-          name: 'Linear 极简',
-          description: '顶栏标签导航 · 单列高密度列表',
-        },
-        console: {
-          name: '工业控制台',
-          description: '右侧硬件机架 · 实体方角按键',
-        },
-        paper: {
-          name: '暖纸护眼',
-          description: '居中书房版心 · 衬线标题与胶囊控件',
-        },
-      },
       backToScan: '返回扫描',
       viewActiveJob: '查看进行中任务',
       buildTimeTitle: '构建时间',
@@ -416,30 +388,6 @@ export const messages: Record<Locale, MessageSet> = {
       themeDark: 'Dark',
       themeToLight: 'Switch to light theme',
       themeToDark: 'Switch to dark theme',
-      themeStyleButton: 'Switch theme style',
-      themeStyleHeading: 'Theme Style',
-      themeStyles: {
-        macos: {
-          name: 'macOS',
-          description: 'Left frosted sidebar · grouped card workbench',
-        },
-        cinema: {
-          name: 'Cinema Gold',
-          description: 'Widescreen top timeline · NLE color suite',
-        },
-        linear: {
-          name: 'Linear Minimal',
-          description: 'Top tab bar · single-column dense issue list',
-        },
-        console: {
-          name: 'Studio Console',
-          description: 'Right hardware rack · tactile square controls',
-        },
-        paper: {
-          name: 'Warm Paper',
-          description: 'Centered editorial desk · serif & capsule UI',
-        },
-      },
       backToScan: 'Back to Scan',
       viewActiveJob: 'View Active Job',
       buildTimeTitle: 'Build Time',
