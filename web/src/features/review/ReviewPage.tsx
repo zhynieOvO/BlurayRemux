@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { AlertCircle, ArrowLeft, Loader2, Play, RotateCcw, Square } from 'lucide-react';
+import { AlertCircle, ArrowLeft, FileVideo, Loader2, Play, RotateCcw, Square } from 'lucide-react';
 import type { Draft, DraftTrack, Job, ParsedBDInfo, SourceEntry } from '../../api/types';
 import { Button } from '../../components/Button';
 import { StatusBadge } from '../../components/StatusBadge';
+import { WorkflowHeader } from '../../components/WorkflowHeader';
 import { getMessages, type Locale } from '../../i18n';
 import { cn } from '../../lib/cn';
 
@@ -78,6 +79,8 @@ function buildTrackRows(draft: Draft, locale: Locale): TrackRowItem[] {
 export function ReviewPage({
   locale = 'zh',
   draft,
+  outputFilename,
+  outputPath,
   submitting,
   stoppingJob = false,
   startDisabled,
@@ -109,7 +112,17 @@ export function ReviewPage({
 
   return (
     <section className="space-y-3 sm:space-y-5">
-      <h1 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{text.review.title}</h1>
+      <WorkflowHeader step={text.workbench.stepLabel(4)} title={text.review.title} description={text.workbench.descriptions.review} />
+
+      {draft && !currentJob && (outputPath || outputFilename) ? (
+        <div className="review-target">
+          <span className="review-target__icon"><FileVideo size={20} aria-hidden="true" /></span>
+          <div className="min-w-0">
+            <p className="review-target__label">{text.review.path}</p>
+            <p className="review-target__path font-mono">{outputPath || outputFilename}</p>
+          </div>
+        </div>
+      ) : null}
 
       {draft ? (
         <section className="rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden">
@@ -279,6 +292,7 @@ export function ReviewPage({
             <div
               className="h-2 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden"
               role="progressbar"
+              aria-label={text.review.progress}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progressPercent}

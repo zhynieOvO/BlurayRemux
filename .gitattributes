@@ -1,0 +1,6 @@
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker/cron.d/* text eol=lf
+docker/makemkv-build/cross-compile-ldd text eol=lf
+docker/makemkv-build/*.patch text eol=lf
+docker/makemkv/bin/* text eol=lf

@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowLeft, ArrowRight, ChevronRight, Loader2, X } from 'lucide-react';
 import type { ParsedBDInfo, SourceEntry } from '../../api/types';
 import { Button } from '../../components/Button';
+import { WorkflowHeader } from '../../components/WorkflowHeader';
 import { getMessages, type Locale } from '../../i18n';
 import { sampleBDInfo } from './sampleBDInfo';
 
@@ -29,7 +30,7 @@ export function BDInfoPage({
 
   return (
     <section className="space-y-3 sm:space-y-4">
-      <h1 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{text.bdinfo.title}</h1>
+      <WorkflowHeader step={text.workbench.stepLabel(2)} title={text.bdinfo.title} description={text.workbench.descriptions.bdinfo} />
 
       <div className="rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2 sm:p-5 shadow-xs space-y-2.5 sm:space-y-4">
         <div className="relative">
@@ -37,6 +38,8 @@ export function BDInfoPage({
             value={bdinfoText}
             onChange={(event) => onTextChange(event.target.value)}
             rows={14}
+            spellCheck={false}
+            autoCapitalize="off"
             placeholder={text.bdinfo.placeholder}
             aria-label={text.bdinfo.placeholder}
             className="w-full min-h-56 sm:min-h-72 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-950/70 p-2.5 sm:p-3.5 font-mono text-base sm:text-[13px] leading-relaxed text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:bg-white dark:focus:bg-zinc-950 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-3 focus:ring-blue-500/15 dark:focus:ring-blue-400/20 focus:outline-none transition resize-y"
@@ -54,7 +57,7 @@ export function BDInfoPage({
         </div>
 
         {loading ? (
-          <div className="flex items-center gap-2.5 rounded-md border border-blue-200/80 dark:border-blue-800/70 bg-blue-50/60 dark:bg-blue-950/50 px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-xs text-blue-800 dark:text-blue-200">
+          <div role="status" className="flex items-center gap-2.5 rounded-md border border-blue-200/80 dark:border-blue-800/70 bg-blue-50/60 dark:bg-blue-950/50 px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-xs text-blue-800 dark:text-blue-200">
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
             <span>{text.bdinfo.resolvingHint}</span>
           </div>

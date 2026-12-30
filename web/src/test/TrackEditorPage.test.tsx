@@ -511,7 +511,7 @@ describe('TrackEditorPage', () => {
 
     const statusZh = screen.getByRole('status');
     expect(statusZh).toHaveTextContent(
-      'MakeMKV 检测到杜比视界视频流，但 BDInfo 文本未标注杜比视界；已自动开启杜比视界合并。'
+      'MakeMKV 检测到 BDInfo 未标注的杜比视界视频流，已按检测结果标记。'
     );
     expect(statusZh).toHaveTextContent('BDInfo 标注了杜比视界，但 MakeMKV 未在该播放列表中检测到杜比视界视频流。');
     expect(statusZh).toHaveTextContent('播放列表 00800.MPLS 在 MakeMKV 中匹配到 2 个多视角标题；已选用标题 3。');
@@ -521,7 +521,7 @@ describe('TrackEditorPage', () => {
 
     const statusEn = screen.getByRole('status');
     expect(statusEn).toHaveTextContent(
-      'MakeMKV detected a Dolby Vision stream even though BDInfo did not report Dolby Vision; enabled Dolby Vision merge.'
+      'MakeMKV detected Dolby Vision that was missing from BDInfo. The Dolby Vision label uses the detected result.'
     );
     expect(statusEn).toHaveTextContent('Playlist 00800.MPLS matched 2 angle titles in MakeMKV; using title 3.');
   });

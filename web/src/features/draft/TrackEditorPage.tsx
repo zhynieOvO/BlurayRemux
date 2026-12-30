@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Draft, DraftTrack, ResolveWarning } from '../../api/types';
 import { Button } from '../../components/Button';
+import { WorkflowHeader } from '../../components/WorkflowHeader';
 import { Switch } from '../../components/Switch';
 import { formatResolveWarning, getMessages, type Locale } from '../../i18n';
 import { cn } from '../../lib/cn';
@@ -437,7 +438,7 @@ export function TrackEditorPage({
 
   return (
     <section className="space-y-3 sm:space-y-5">
-      <h1 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{text.editor.title}</h1>
+      <WorkflowHeader step={text.workbench.stepLabel(3)} title={text.editor.title} description={text.workbench.descriptions.editor} />
 
       <datalist id="common-track-languages">
         {commonTrackLanguages.map((code) => (

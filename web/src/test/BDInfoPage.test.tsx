@@ -111,7 +111,7 @@ describe('BDInfoPage', () => {
     );
 
     expect(screen.getByRole('button', { name: /parsing/i })).toBeDisabled();
-    expect(screen.getByText(/10–60 seconds/i)).toBeInTheDocument();
+    expect(screen.getByText(/MakeMKV is checking the playlist and tracks/i)).toBeInTheDocument();
 
     rerender(
       <BDInfoPage

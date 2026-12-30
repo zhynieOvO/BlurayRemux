@@ -1,4 +1,7 @@
 import { Languages, Loader2 } from 'lucide-react';
+import { useEffect } from 'react';
+import { Brand } from './components/Brand';
+import { getMessages } from './i18n';
 import { Button } from './components/Button';
 import { Layout } from './components/Layout';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -13,25 +16,33 @@ import { useTheme } from './useTheme';
 function App() {
   const workflow = useRemuxWorkflow();
   const { theme, toggleTheme } = useTheme();
+  const text = getMessages(workflow.locale);
+
+  useEffect(() => {
+    document.documentElement.lang = workflow.locale === 'zh' ? 'zh-CN' : 'en';
+  }, [workflow.locale]);
 
   if (workflow.authStatus === 'checking') {
     return (
-      <div className="min-h-dvh bg-zinc-50 dark:bg-zinc-950 grid place-items-center" aria-busy="true">
-        <Loader2 className="h-5 w-5 animate-spin text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
-      </div>
+      <main className="auth-shell grid place-items-center" aria-busy="true">
+        <Loader2 className="mx-auto my-auto h-5 w-5 animate-spin text-blue-600 dark:text-blue-300" aria-hidden="true" />
+      </main>
     );
   }
 
   if (workflow.currentStep === 'login') {
     return (
-      <div className="min-h-dvh bg-zinc-50 dark:bg-zinc-950 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        <div className="w-full max-w-6xl mx-auto px-2.5 sm:px-6 h-14 flex items-center justify-end gap-1.5 sm:gap-2">
-          <ThemeToggle theme={theme} locale={workflow.locale} onToggle={toggleTheme} />
-          <Button variant="ghost" size="sm" onClick={workflow.toggleLocale}>
-            <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{workflow.locale === 'zh' ? '中文 / EN' : 'EN / 中文'}</span>
-          </Button>
-        </div>
+      <div className="auth-shell">
+        <header className="auth-shell__toolbar">
+          <Brand name={text.layout.appTitle} />
+          <div className="workbench__tools">
+            <ThemeToggle theme={theme} locale={workflow.locale} onToggle={toggleTheme} />
+            <Button variant="ghost" size="sm" onClick={workflow.toggleLocale}>
+              <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{text.layout.localeToggle}</span>
+            </Button>
+          </div>
+        </header>
         <LoginPage locale={workflow.locale} onSuccess={workflow.handleLogin} error={workflow.loginError} />
       </div>
     );

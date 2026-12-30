@@ -20,7 +20,7 @@ describe('Layout', () => {
       </Layout>
     );
 
-    expect(screen.getByText('MKV Remux')).toBeInTheDocument();
+    expect(screen.getByText('BlurayRemux', { selector: 'aside span' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: /workflow steps/i })).toBeInTheDocument();
     expect(screen.getByText('scan body')).toBeInTheDocument();
     // Context strip stays hidden when there are only placeholder values

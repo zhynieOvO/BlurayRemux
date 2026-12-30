@@ -9,3 +9,4 @@ app.db
 .data/
 server
 reference/
+.env

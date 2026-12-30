@@ -12,7 +12,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-zinc-900 text-white hover:bg-zinc-800 active:bg-zinc-950 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 dark:active:bg-zinc-300',
+    'bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-900 dark:bg-blue-300 dark:text-blue-950 dark:hover:bg-blue-200 dark:active:bg-blue-400',
   subtle:
     'bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 active:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-200 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:hover:border-zinc-600 dark:active:bg-zinc-700',
   danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 dark:hover:bg-red-500 dark:active:bg-red-700',

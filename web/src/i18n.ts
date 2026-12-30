@@ -5,6 +5,18 @@ export type Locale = 'zh' | 'en';
 export const localeStorageKey = 'mkv-maker-locale';
 
 type MessageSet = {
+  workbench: {
+    workspace: string;
+    workflow: string;
+    skipToMain: string;
+    directCopy: string;
+    stepLabel: (step: number) => string;
+    descriptions: Record<'scan' | 'bdinfo' | 'editor' | 'review', string>;
+    loginTitle: string;
+    loginDescription: string;
+    loginHint: string;
+    inputHint: string;
+  };
   layout: {
     appTitle: string;
     shellNavAria: string;
@@ -156,8 +168,25 @@ type MessageSet = {
 
 export const messages: Record<Locale, MessageSet> = {
   zh: {
+    workbench: {
+      workspace: '蓝光封装工作台',
+      workflow: '处理步骤',
+      skipToMain: '跳到主要内容',
+      directCopy: '原轨直拷',
+      stepLabel: (step) => '第 ' + step + ' 步 / 共 4 步',
+      descriptions: {
+        scan: '选择要处理的蓝光目录或 ISO 镜像。',
+        bdinfo: '粘贴包含 PLAYLIST REPORT 的完整 BDInfo 文本，MakeMKV 会核对播放列表和轨道。',
+        editor: '检查检测结果，选择要保留的音轨和字幕，再设置名称、顺序及默认轨。',
+        review: '确认输出文件与轨道。开始后可在这里查看进度和日志。',
+      },
+      loginTitle: '保留原始轨道，封装为 MKV',
+      loginDescription: '打开蓝光目录或 ISO，挑选音轨和字幕。MakeMKV 直接复制所选轨道。',
+      loginHint: '输入部署时配置的访问密码。',
+      inputHint: '把 BDMV 光盘目录或 ISO 文件放入片源挂载目录后重新扫描。',
+    },
     layout: {
-      appTitle: 'MKV Remux',
+      appTitle: 'BlurayRemux',
       shellNavAria: '工作流步骤',
       contextAria: '当前会话',
       contextLabels: {
@@ -222,7 +251,7 @@ export const messages: Record<Locale, MessageSet> = {
       backButton: '返回',
       submitButton: '下一步',
       submittingButton: '解析中...',
-      resolvingHint: '正在检测播放列表与轨道信息，大型光盘可能需要 10–60 秒...',
+      resolvingHint: 'MakeMKV 正在检测播放列表和轨道，耗时取决于片源大小与磁盘速度。',
     },
     editor: {
       title: '轨道编辑',
@@ -311,8 +340,25 @@ export const messages: Record<Locale, MessageSet> = {
     },
   },
   en: {
+    workbench: {
+      workspace: 'Blu-ray workspace',
+      workflow: 'Workflow',
+      skipToMain: 'Skip to main content',
+      directCopy: 'Direct copy',
+      stepLabel: (step) => 'Step ' + step + ' of 4',
+      descriptions: {
+        scan: 'Choose a Blu-ray folder or ISO image to start.',
+        bdinfo: 'Paste the full BDInfo report, including PLAYLIST REPORT, so MakeMKV can check the playlist and tracks.',
+        editor: 'Check the detected tracks, choose the audio and subtitles to keep, and set their names, order, and flags.',
+        review: 'Confirm the output file and tracks. Follow export progress and logs here.',
+      },
+      loginTitle: 'Keep your original tracks in MKV',
+      loginDescription: 'Open a Blu-ray folder or ISO, then choose your audio and subtitles. MakeMKV copies the selected tracks.',
+      loginHint: 'Enter the access password set during deployment.',
+      inputHint: 'Put a BDMV disc folder or ISO file in the mounted source directory and rescan.',
+    },
     layout: {
-      appTitle: 'MKV Remux',
+      appTitle: 'BlurayRemux',
       shellNavAria: 'Workflow steps',
       contextAria: 'Current session',
       contextLabels: {
@@ -377,7 +423,7 @@ export const messages: Record<Locale, MessageSet> = {
       backButton: 'Back',
       submitButton: 'Continue',
       submittingButton: 'Parsing...',
-      resolvingHint: 'Inspecting playlist and tracks via MakeMKV; large sources may take 10–60 seconds...',
+      resolvingHint: 'MakeMKV is checking the playlist and tracks. Timing depends on the source and storage speed.',
     },
     editor: {
       title: 'Track Editor',
@@ -502,8 +548,8 @@ export function formatResolveWarning(warning: ResolveWarning, locale: Locale): s
         (!params.source && warning.message.toLowerCase().includes('enabled dolby vision'));
       if (fromMakeMKV) {
         return locale === 'zh'
-          ? 'MakeMKV 检测到杜比视界视频流，但 BDInfo 文本未标注杜比视界；已自动开启杜比视界合并。'
-          : 'MakeMKV detected a Dolby Vision stream even though BDInfo did not report Dolby Vision; enabled Dolby Vision merge.';
+          ? 'MakeMKV 检测到 BDInfo 未标注的杜比视界视频流，已按检测结果标记。'
+          : 'MakeMKV detected Dolby Vision that was missing from BDInfo. The Dolby Vision label uses the detected result.';
       }
       return locale === 'zh'
         ? 'BDInfo 标注了杜比视界，但 MakeMKV 未在该播放列表中检测到杜比视界视频流。'

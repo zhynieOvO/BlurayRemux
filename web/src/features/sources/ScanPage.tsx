@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { SourceEntry } from '../../api/types';
 import { Button } from '../../components/Button';
+import { WorkflowHeader } from '../../components/WorkflowHeader';
 import { getMessages, type Locale } from '../../i18n';
 import { cn } from '../../lib/cn';
 
@@ -96,30 +97,24 @@ export function ScanPage({
 
   return (
     <section className="space-y-3 sm:space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <h1 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{text.scan.title}</h1>
-          {sources.length > 0 ? (
-            <span className="inline-flex items-center rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 tabular-nums">
-              {sources.length}
-            </span>
-          ) : null}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant={sources.length === 0 ? 'primary' : 'subtle'}
-            onClick={() => void onScan()}
-            disabled={loading}
-          >
-            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
-            <span>{loading ? text.scan.scanningButton : text.scan.scanButton}</span>
-          </Button>
-          <Button variant="primary" onClick={onNext} disabled={!selectedSourceId}>
-            <span>{text.scan.nextButton}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
+      <WorkflowHeader
+        step={text.workbench.stepLabel(1)}
+        title={text.scan.title}
+        description={text.workbench.descriptions.scan}
+        detail={sources.length > 0 ? <span className="workbench-tag tabular-nums">{sources.length}</span> : undefined}
+        actions={
+          <>
+            <Button variant={selectedSourceId ? 'subtle' : 'primary'} onClick={() => void onScan()} disabled={loading}>
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
+              <span>{loading ? text.scan.scanningButton : text.scan.scanButton}</span>
+            </Button>
+            <Button onClick={onNext} disabled={!selectedSourceId || loading}>
+              <span>{text.scan.nextButton}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </>
+        }
+      />
 
       {error ? (
         <div
@@ -132,9 +127,21 @@ export function ScanPage({
       ) : null}
 
       {sources.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/60 px-4 sm:px-6 py-8 sm:py-12 text-center">
-          <HardDrive className="h-8 w-8 text-zinc-300 dark:text-zinc-600 mx-auto mb-2.5" aria-hidden="true" />
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{text.scan.empty}</p>
+        <div className="source-empty" aria-busy={loading}>
+          <div className="source-empty__icon">
+            {loading ? <RefreshCw size={25} className="animate-spin" aria-hidden="true" /> : <HardDrive size={25} aria-hidden="true" />}
+          </div>
+          <h2 className="source-empty__title">{loading ? text.scan.scanningButton : text.scan.empty}</h2>
+          {!loading ? (
+            <>
+              <p className="source-empty__hint">{text.workbench.inputHint}</p>
+              <div className="source-empty__formats" aria-hidden="true">
+                <span className="workbench-tag">BDMV</span>
+                <span className="workbench-tag">ISO</span>
+                <code className="workbench-tag">/bd_input</code>
+              </div>
+            </>
+          ) : null}
         </div>
       ) : (
         <>
