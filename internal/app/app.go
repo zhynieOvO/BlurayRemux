@@ -9,15 +9,12 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-	"time"
 
-	"github.com/guowanghushifu/mkv-maker/internal/auth"
 	"github.com/guowanghushifu/mkv-maker/internal/config"
 	httpapi "github.com/guowanghushifu/mkv-maker/internal/http"
 	"github.com/guowanghushifu/mkv-maker/internal/http/handlers"
 	"github.com/guowanghushifu/mkv-maker/internal/http/middleware"
 	"github.com/guowanghushifu/mkv-maker/internal/media"
-	"github.com/guowanghushifu/mkv-maker/internal/media/makemkv"
 	"github.com/guowanghushifu/mkv-maker/internal/remux"
 )
 
@@ -39,23 +36,6 @@ func New(cfg config.Config) (*App, error) {
 	}
 	scanner := media.NewScanner()
 
-	var requireAuth func(http.Handler) http.Handler
-	var cookieAuth *auth.CookieAuth
-	if !cfg.AuthDisabled {
-		cookieAuth = auth.NewCookieAuth(cfg.AppPassword, time.Duration(cfg.SessionMaxAge)*time.Second).WithClock(makemkv.RealNow)
-		requireAuth = middleware.RequireAuth(cookieAuth)
-	}
-	authHandler := &handlers.AuthHandler{
-		AppPassword:   cfg.AppPassword,
-		OutputDir:     cfg.OutputDir,
-		SessionMaxAge: cfg.SessionMaxAge,
-		SessionSecure: cfg.SessionCookieSecure,
-		AuthDisabled:  cfg.AuthDisabled,
-	}
-	if !cfg.AuthDisabled {
-		authHandler.Auth = cookieAuth
-		authHandler.Limiter = handlers.NewLoginRateLimiter().WithTrustedProxies(cfg.TrustedProxies)
-	}
 	makeMKVExpireDate := cfg.EffectiveMakeMKVExpireDate()
 	remuxManager := remux.NewManager()
 	remuxManager.SetMakeMKVExpireDate(makeMKVExpireDate)
@@ -73,9 +53,6 @@ func New(cfg config.Config) (*App, error) {
 	jobsHandler := handlers.NewJobsHandler(remuxManager, cfg.InputDir, cfg.OutputDir, scanner)
 
 	router := httpapi.NewRouter(httpapi.Dependencies{
-		RequireAuth:     requireAuth,
-		Login:           authHandler.Login,
-		Session:         authHandler.Session,
 		SourcesList:     sourcesHandler.List,
 		SourcesDelete:   sourcesHandler.Delete,
 		SourcesResolve:  sourcesHandler.Resolve,

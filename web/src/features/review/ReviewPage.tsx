@@ -111,57 +111,70 @@ export function ReviewPage({
   }, [currentLog, currentJob?.id]);
 
   return (
-    <section className="space-y-3 sm:space-y-5">
-      <WorkflowHeader step={text.workbench.stepLabel(4)} title={text.review.title} description={text.workbench.descriptions.review} />
+    <section className="space-y-4">
+      <WorkflowHeader
+        step={text.workbench.stepLabel(4)}
+        title={text.review.title}
+        description={text.workbench.descriptions.review}
+      />
 
       {draft && !currentJob && (outputPath || outputFilename) ? (
-        <div className="review-target">
-          <span className="review-target__icon"><FileVideo size={20} aria-hidden="true" /></span>
+        <div className="mac-card p-3.5 sm:p-4 flex items-center gap-3.5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0071e3]/10 dark:bg-[#0a84ff]/18 text-[#0066cc] dark:text-[#5ac8fa]">
+            <FileVideo size={20} aria-hidden="true" />
+          </span>
           <div className="min-w-0">
-            <p className="review-target__label">{text.review.path}</p>
-            <p className="review-target__path font-mono">{outputPath || outputFilename}</p>
+            <p className="text-[11.5px] font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.path}</p>
+            <p className="font-mono text-[13px] font-medium text-[#1d1d1f] dark:text-[#f5f5f7] break-all">
+              {outputPath || outputFilename}
+            </p>
           </div>
         </div>
       ) : null}
 
       {draft ? (
-        <section className="rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden">
-          <div className="flex items-center justify-between px-2.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-zinc-100 dark:border-zinc-800">
-            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{text.review.finalTrackList}</h2>
-            <span className="inline-flex items-center rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 tabular-nums">
-              {trackRows.length}
-            </span>
+        <section className="mac-card overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <h2 className="text-[14px] font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">
+              {text.review.finalTrackList}
+            </h2>
+            <span className="mac-pill">{trackRows.length}</span>
           </div>
-          <ol className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <ol className="divide-y divide-black/[0.06] dark:divide-white/[0.07]">
             {trackRows.map((row, index) => (
               <li
                 key={row.key}
-                className="flex flex-wrap items-center gap-1.5 sm:gap-3 px-2.5 sm:px-5 py-2 sm:py-2.5 text-sm"
+                className="flex flex-wrap items-center gap-2 sm:gap-3 px-4 py-2.5 text-[13px]"
               >
-                <span className="w-5 text-xs font-mono text-zinc-400 dark:text-zinc-500 tabular-nums">{index + 1}</span>
+                <span className="w-5 text-xs font-mono text-[#6e6e73] dark:text-[#98989d] tabular-nums">
+                  {index + 1}
+                </span>
                 <span
                   className={cn(
-                    'inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-medium',
-                    row.kind === 'video' && 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-                    row.kind === 'audio' && 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
-                    row.kind === 'subtitle' && 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300'
+                    'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold',
+                    row.kind === 'video' &&
+                      'bg-black/[0.06] text-[#1d1d1f] dark:bg-white/[0.1] dark:text-[#f5f5f7]',
+                    row.kind === 'audio' &&
+                      'bg-[#0071e3]/10 text-[#0066cc] dark:bg-[#0a84ff]/18 dark:text-[#5ac8fa]',
+                    row.kind === 'subtitle' &&
+                      'bg-[#5856d6]/10 text-[#4845c7] dark:bg-[#5e5ce6]/18 dark:text-[#a2a0ff]'
                   )}
                 >
                   {row.kindLabel}
                 </span>
-                <span className="font-medium text-zinc-900 dark:text-zinc-100 break-words">{row.name}</span>
+                <span className="font-medium text-[#1d1d1f] dark:text-[#f5f5f7] break-words">{row.name}</span>
                 {row.language ? (
-                  <span className="rounded-sm bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 font-mono text-xs text-zinc-600 dark:text-zinc-300">
+                  <span className="rounded-md bg-black/[0.05] dark:bg-white/[0.08] px-1.5 py-0.5 font-mono text-xs text-[#515154] dark:text-[#aeaeb2]">
                     {row.language}
                   </span>
                 ) : null}
                 {row.isDefault ? (
-                  <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  <span className="rounded-full bg-[#1a7f37]/10 dark:bg-[#30d158]/16 px-2 py-0.5 text-[11px] font-semibold text-[#1a7f37] dark:text-[#30d158]">
                     {text.review.defaultFlag}
                   </span>
                 ) : null}
                 {row.isForced ? (
-                  <span className="rounded-full bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  <span className="rounded-full bg-[#b25000]/10 dark:bg-[#ff9f0a]/16 px-2 py-0.5 text-[11px] font-semibold text-[#b25000] dark:text-[#ffb340]">
                     {text.review.forcedFlag}
                   </span>
                 ) : null}
@@ -170,7 +183,7 @@ export function ReviewPage({
           </ol>
         </section>
       ) : (
-        <div className="rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 sm:px-4 py-2.5 sm:py-3 text-sm text-zinc-600 dark:text-zinc-300">
+        <div className="mac-card px-4 py-3 text-[13px] text-[#515154] dark:text-[#aeaeb2]">
           {text.review.monitorOnlyHint}
         </div>
       )}
@@ -178,13 +191,13 @@ export function ReviewPage({
       {overwriteConflictPath ? (
         <section
           role="alert"
-          className="rounded-lg border border-red-200 dark:border-red-900/70 bg-red-50/70 dark:bg-red-950/50 p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
+          className="rounded-2xl border border-[#d70015]/25 dark:border-[#ff453a]/35 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="space-y-1 min-w-0">
-            <strong className="block text-sm font-semibold text-red-900 dark:text-red-200">
+            <strong className="block text-[13.5px] font-semibold text-[#9c000f] dark:text-[#ff8a80]">
               {text.review.overwriteConflictTitle}
             </strong>
-            <p className="text-xs text-red-800 dark:text-red-300 break-all">
+            <p className="text-xs text-[#b80012] dark:text-[#ff6961] break-all">
               {text.review.overwriteConflictHint(overwriteConflictPath)}
             </p>
           </div>
@@ -204,13 +217,13 @@ export function ReviewPage({
         </section>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
         {draft ? (
           <>
             <Button
               variant="subtle"
               onClick={onBack}
-              className="order-3 sm:order-1 w-full sm:w-auto px-2.5 sm:px-3.5"
+              className="order-3 sm:order-1 w-full sm:w-auto px-3 sm:px-3.5"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{text.review.backButton}</span>
@@ -218,12 +231,12 @@ export function ReviewPage({
             <Button
               onClick={() => void onSubmit()}
               disabled={submitting || startDisabled || stoppingJob}
-              className="order-1 sm:order-2 w-full sm:w-auto px-2.5 sm:px-3.5"
+              className="order-1 sm:order-2 w-full sm:w-auto px-3 sm:px-4"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
               ) : (
-                <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Play className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
               )}
               <span>{submitting ? text.review.startingRemuxButton : text.review.startRemuxButton}</span>
             </Button>
@@ -233,7 +246,7 @@ export function ReviewPage({
           variant="danger"
           onClick={() => void onStopCurrentJob()}
           disabled={submitting || stoppingJob || currentJob?.status !== 'running'}
-          className="order-2 sm:order-3 w-full sm:w-auto px-2.5 sm:px-3.5"
+          className="order-2 sm:order-3 w-full sm:w-auto px-3 sm:px-3.5"
         >
           {stoppingJob ? (
             <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -246,7 +259,7 @@ export function ReviewPage({
           variant="subtle"
           onClick={() => void onStartNextRemux()}
           disabled={currentJob?.status === 'running'}
-          className="order-4 sm:order-4 sm:ml-auto w-full sm:w-auto px-2.5 sm:px-3.5"
+          className="order-4 sm:order-4 sm:ml-auto w-full sm:w-auto px-3 sm:px-3.5"
         >
           <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{text.review.startNextRemuxButton}</span>
@@ -256,7 +269,7 @@ export function ReviewPage({
       {submitError ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-red-200 dark:border-red-900/70 bg-red-50/70 dark:bg-red-950/50 px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-xs text-red-700 dark:text-red-300"
+          className="flex items-start gap-2.5 rounded-xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
         >
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="break-words">{submitError}</span>
@@ -264,13 +277,13 @@ export function ReviewPage({
       ) : null}
 
       {currentJob ? (
-        <section className="rounded-lg border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2.5 sm:p-5 shadow-xs space-y-3 sm:space-y-4">
+        <section className="mac-card p-4 sm:p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6e6e73] dark:text-[#98989d]">
                 {text.review.currentRemux}
               </p>
-              <h2 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-zinc-100 break-all">
+              <h2 className="text-[15px] sm:text-base font-semibold text-[#1d1d1f] dark:text-[#f5f5f7] break-all">
                 {currentJob.outputName}
               </h2>
             </div>
@@ -278,19 +291,21 @@ export function ReviewPage({
           </div>
 
           {currentJob.outputPath ? (
-            <div className="rounded-md bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/70 dark:border-zinc-800 px-2.5 sm:px-3.5 py-2 sm:py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-xs">
-              <span className="font-medium text-zinc-500 dark:text-zinc-400 shrink-0">{text.review.path}</span>
-              <span className="font-mono text-zinc-800 dark:text-zinc-200 break-all">{currentJob.outputPath}</span>
+            <div className="rounded-xl bg-[#f2f2f7] dark:bg-[#161618] border border-black/[0.06] dark:border-white/[0.07] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-xs">
+              <span className="font-medium text-[#6e6e73] dark:text-[#98989d] shrink-0">{text.review.path}</span>
+              <span className="font-mono text-[#1d1d1f] dark:text-[#f5f5f7] break-all">{currentJob.outputPath}</span>
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-zinc-600 dark:text-zinc-400">{text.review.progress}</span>
-              <strong className="font-mono text-zinc-900 dark:text-zinc-100 tabular-nums">{progressPercent}%</strong>
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between text-xs">
+              <span className="font-medium text-[#515154] dark:text-[#aeaeb2]">{text.review.progress}</span>
+              <strong className="font-mono text-sm font-semibold text-[#1d1d1f] dark:text-[#f5f5f7] tabular-nums">
+                {progressPercent}%
+              </strong>
             </div>
             <div
-              className="h-2 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden"
+              className="h-2.5 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.1] overflow-hidden"
               role="progressbar"
               aria-label={text.review.progress}
               aria-valuemin={0}
@@ -300,9 +315,9 @@ export function ReviewPage({
               <div
                 className={cn(
                   'h-full rounded-full transition-[width] duration-300',
-                  currentJob.status === 'succeeded' && 'bg-emerald-500',
-                  currentJob.status === 'failed' && 'bg-red-500',
-                  currentJob.status === 'running' && 'bg-blue-600 dark:bg-blue-500'
+                  currentJob.status === 'succeeded' && 'bg-[#1a7f37] dark:bg-[#30d158]',
+                  currentJob.status === 'failed' && 'bg-[#d70015] dark:bg-[#ff453a]',
+                  currentJob.status === 'running' && 'bg-[#0071e3] dark:bg-[#0a84ff] mac-progress-bar__sheen'
                 )}
                 style={{ width: `${progressPercent}%` }}
               />
@@ -310,23 +325,23 @@ export function ReviewPage({
           </div>
 
           {currentJob.message ? (
-            <p className="text-xs text-red-600 dark:text-red-400 break-words">{currentJob.message}</p>
+            <p className="text-xs text-[#d70015] dark:text-[#ff6961] break-words">{currentJob.message}</p>
           ) : null}
 
           {currentJob.commandPreview ? (
             <div className="space-y-1.5">
-              <h3 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{text.review.commandPreview}</h3>
-              <pre className="rounded-md bg-zinc-950 text-zinc-300 dark:border dark:border-zinc-800 font-mono text-xs leading-relaxed p-2.5 sm:p-3.5 overflow-auto max-h-40">
+              <h3 className="text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.commandPreview}</h3>
+              <pre className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#d1d1d6] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-40">
                 {currentJob.commandPreview}
               </pre>
             </div>
           ) : null}
 
           <div className="space-y-1.5">
-            <h3 className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{text.review.logOutput}</h3>
+            <h3 className="text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.logOutput}</h3>
             <pre
               ref={logRef}
-              className="rounded-md bg-zinc-950 text-zinc-200 dark:border dark:border-zinc-800 font-mono text-xs leading-relaxed p-2.5 sm:p-3.5 overflow-auto max-h-72 sm:max-h-96"
+              className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#f5f5f7] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72 sm:max-h-96"
             >
               {currentLog || text.review.waitingForLogOutput}
             </pre>

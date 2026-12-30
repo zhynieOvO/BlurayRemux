@@ -12,7 +12,7 @@ func TestSecurityHeadersSetsBaselineHardeningHeaders(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 
-	req := httptest.NewRequest(http.MethodGet, "/api/session", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/sources", nil)
 	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, req)
 

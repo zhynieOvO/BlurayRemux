@@ -8,9 +8,8 @@ import (
 func TestSanitizeProcessEnvStripsSensitiveCredentialsAndAppliesOverrides(t *testing.T) {
 	environ := []string{
 		"PATH=/usr/bin",
-		"APP_PASSWORD=super-secret",
-		"app_password=lowercase-secret",
 		"MAKEMKV_PAID_KEY=M-paid-secret",
+		"makemkv_paid_key=lowercase-paid-secret",
 		"HOME=/root",
 		"LANG=C.UTF-8",
 	}
@@ -18,9 +17,8 @@ func TestSanitizeProcessEnvStripsSensitiveCredentialsAndAppliesOverrides(t *test
 	got := SanitizeProcessEnv(environ, "HOME=/config", "EXTRA=value")
 
 	for _, blocked := range []string{
-		"APP_PASSWORD=super-secret",
-		"app_password=lowercase-secret",
 		"MAKEMKV_PAID_KEY=M-paid-secret",
+		"makemkv_paid_key=lowercase-paid-secret",
 		"HOME=/root",
 	} {
 		if slices.Contains(got, blocked) {

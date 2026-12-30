@@ -17,6 +17,8 @@ export type PersistedWorkflowState = {
 
 export const workflowStorageKey = 'mkv-maker-workflow';
 
+const validWorkflowSteps = new Set<string>(['scan', 'bdinfo', 'editor', 'review']);
+
 export function loadStoredWorkflowState(): PersistedWorkflowState | null {
   if (typeof window === 'undefined') {
     return null;
@@ -26,7 +28,12 @@ export function loadStoredWorkflowState(): PersistedWorkflowState | null {
     return null;
   }
   try {
-    return JSON.parse(raw) as PersistedWorkflowState;
+    const parsed = JSON.parse(raw) as PersistedWorkflowState & { step?: string };
+    const step: WorkflowStep =
+      typeof parsed.step === 'string' && validWorkflowSteps.has(parsed.step)
+        ? (parsed.step as WorkflowStep)
+        : 'scan';
+    return { ...parsed, step };
   } catch {
     return null;
   }

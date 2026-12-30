@@ -33,8 +33,6 @@ const draft = {
 const expectedDefaultFilename = 'Nightcrawler - 2160p.BluRay.Remux.DV.HDR.HEVC.UnknownAudio.mkv';
 
 type BackendState = {
-  authenticated?: boolean;
-  outputDir?: string;
   currentJob: Record<string, unknown> | null;
   currentLog: string;
   submitStatus?: number;
@@ -50,25 +48,6 @@ function installFetchMock(state: BackendState) {
     const pathname = new URL(url, 'http://localhost').pathname;
     const method = init?.method || 'GET';
 
-    if (pathname === '/api/session' && method === 'GET') {
-      if (state.authenticated) {
-        return new Response(
-          JSON.stringify({ authenticated: true, outputDir: state.outputDir || '/remux' }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      return new Response(JSON.stringify({ authenticated: false }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-    if (pathname === '/api/login' && method === 'POST') {
-      state.authenticated = true;
-      return new Response(
-        JSON.stringify({ authenticated: true, outputDir: state.outputDir || '/remux' }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
     if (pathname === '/api/sources' && method === 'GET') {
       return new Response(JSON.stringify([source]), {
         status: 200,
@@ -124,39 +103,7 @@ function installFetchMock(state: BackendState) {
   return fetchMock;
 }
 
-function installUnauthorizedAfterSessionFetchMock() {
-  let authenticated = true;
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const pathname = new URL(String(input), 'http://localhost').pathname;
-    const method = init?.method || 'GET';
-
-    if (pathname === '/api/session' && method === 'GET') {
-      return new Response(JSON.stringify({ authenticated, outputDir: '/remux' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-    if (pathname === '/api/login' && method === 'POST') {
-      authenticated = true;
-      return new Response(JSON.stringify({ authenticated: true, outputDir: '/remux' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    return new Response(JSON.stringify({ error: { code: 'unauthorized', message: 'unauthorized' } }), {
-      status: 401,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  });
-
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
-}
-
 async function goToBDInfoStep() {
-  fireEvent.change(await screen.findByLabelText(/^密码$/i), { target: { value: 'secret' } });
-  fireEvent.click(screen.getByRole('button', { name: /继续/i }));
   await screen.findByRole('heading', { name: /扫描片源/i });
 
   fireEvent.click(screen.getByRole('button', { name: /中文 \/ EN/i }));
@@ -189,11 +136,55 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('renders login outside the workflow header shell after session check', async () => {
+  it('auto-scans sources on load without calling /api/session or /api/login', async () => {
+    const fetchMock = installFetchMock({ currentJob: null, currentLog: '' });
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: /扫描片源/i })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /工作流步骤/i })).toBeInTheDocument();
+    expect((await screen.findAllByText('Nightcrawler Disc')).length).toBeGreaterThan(0);
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/session'))).toBe(false);
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/login'))).toBe(false);
+  });
+
+  it('allows jumping freely between unlocked steps in sidebar navigation without losing edits', async () => {
     installFetchMock({ currentJob: null, currentLog: '' });
     render(<App />);
-    expect(await screen.findByRole('heading', { name: /登录/i })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation')).toBeNull();
+
+    await goToReviewStep();
+    const nav = screen.getByRole('navigation', { name: /workflow steps/i });
+    const tracksStepBtn = Array.from(nav.querySelectorAll('button')).find((b) =>
+      /tracks/i.test(b.textContent || '')
+    );
+    const reviewStepBtn = Array.from(nav.querySelectorAll('button')).find((b) =>
+      /review/i.test(b.textContent || '')
+    );
+    expect(tracksStepBtn).toBeEnabled();
+    fireEvent.click(tracksStepBtn!);
+    expect(await screen.findByRole('heading', { name: /track editor/i })).toBeInTheDocument();
+
+    fireEvent.click(reviewStepBtn!);
+    expect(await screen.findByRole('heading', { name: /review & remux/i })).toBeInTheDocument();
+  });
+
+  it('normalizes legacy stored login step to scan on load', async () => {
+    window.localStorage.setItem(
+      workflowStorageKey,
+      JSON.stringify({
+        step: 'login',
+        sources: [],
+        selectedSourceId: null,
+        bdinfoText: '',
+        parsedBDInfo: null,
+        draft: null,
+        filenamePreview: '',
+        outputFilename: '',
+        filenameEdited: false,
+      })
+    );
+    installFetchMock({ currentJob: null, currentLog: '' });
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: /扫描片源/i })).toBeInTheDocument();
   });
 
   it('shows ISO entries from the real scan flow via GET /api/sources', async () => {
@@ -201,18 +192,6 @@ describe('App', () => {
       const pathname = new URL(String(input), 'http://localhost').pathname;
       const method = init?.method || 'GET';
 
-      if (pathname === '/api/session' && method === 'GET') {
-        return new Response(JSON.stringify({ authenticated: false }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      if (pathname === '/api/login' && method === 'POST') {
-        return new Response(JSON.stringify({ authenticated: true, outputDir: '/remux' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
       if (pathname === '/api/sources' && method === 'GET') {
         return new Response(
           JSON.stringify([
@@ -239,10 +218,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<App />);
 
-    fireEvent.change(await screen.findByLabelText(/^密码$/i), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: /继续/i }));
     await screen.findByRole('heading', { name: /扫描片源/i });
-
     fireEvent.click(screen.getByRole('button', { name: /扫描片源/i }));
 
     expect((await screen.findAllByText('Nightcrawler ISO')).length).toBeGreaterThan(0);
@@ -335,18 +311,6 @@ describe('App', () => {
       const pathname = new URL(String(input), 'http://localhost').pathname;
       const method = init?.method || 'GET';
 
-      if (pathname === '/api/session' && method === 'GET') {
-        return new Response(JSON.stringify({ authenticated: false }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      if (pathname === '/api/login' && method === 'POST') {
-        return new Response(JSON.stringify({ authenticated: true, outputDir: '/remux' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
       if (pathname === '/api/sources' && method === 'GET') {
         return new Response(JSON.stringify([source]), {
           status: 200,
@@ -384,18 +348,6 @@ describe('App', () => {
       const pathname = new URL(String(input), 'http://localhost').pathname;
       const method = init?.method || 'GET';
 
-      if (pathname === '/api/session' && method === 'GET') {
-        return new Response(JSON.stringify({ authenticated: false }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-      if (pathname === '/api/login' && method === 'POST') {
-        return new Response(JSON.stringify({ authenticated: true, outputDir: '/remux' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
       if (pathname === '/api/sources' && method === 'GET') {
         return new Response(JSON.stringify([source]), {
           status: 200,
@@ -434,10 +386,10 @@ describe('App', () => {
     installFetchMock({ currentJob: null, currentLog: '' });
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: /登录/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /扫描片源/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /中文 \/ EN/i }));
 
-    expect(await screen.findByRole('heading', { name: /Login/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Scan Sources/i })).toBeInTheDocument();
     expect(window.localStorage.getItem(localeStorageKey)).toBe('en');
   });
 
@@ -446,66 +398,11 @@ describe('App', () => {
     installFetchMock({ currentJob: null, currentLog: '' });
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: /Login/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Scan Sources/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /continue/i })).toBeInTheDocument();
   });
 
-  it('renders workflow navigation only after authentication', async () => {
-    installFetchMock({ currentJob: null, currentLog: '' });
-    const view = render(<App />);
-
-    expect(await screen.findByRole('heading', { name: /登录/i })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation')).toBeNull();
-
-    fireEvent.change(screen.getByLabelText(/^密码$/i), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: /继续/i }));
-
-    await screen.findByRole('heading', { name: /扫描片源/i });
-    expect(screen.getByRole('navigation', { name: /工作流步骤/i })).toBeInTheDocument();
-
-    view.unmount();
-  });
-
-  it('keeps the login session after a page refresh when /api/session reports authenticated', async () => {
-    const state: BackendState = { currentJob: null, currentLog: '' };
-    installFetchMock(state);
-    const view = render(<App />);
-
-    fireEvent.change(await screen.findByLabelText(/^密码$/i), { target: { value: 'secret' } });
-    fireEvent.click(screen.getByRole('button', { name: /继续/i }));
-    await screen.findByRole('heading', { name: /扫描片源/i });
-
-    view.unmount();
-    render(<App />);
-
-    expect(await screen.findByRole('heading', { name: /扫描片源/i })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /登录/i })).not.toBeInTheDocument();
-  });
-
-  it('clears stale workflow and shows login when /api/session reports expired session', async () => {
-    window.localStorage.setItem(
-      workflowStorageKey,
-      JSON.stringify({
-        step: 'review',
-        sources: [source],
-        selectedSourceId: source.id,
-        bdinfoText: 'PLAYLIST REPORT',
-        parsedBDInfo,
-        draft,
-        filenamePreview: expectedDefaultFilename,
-        outputFilename: expectedDefaultFilename,
-        filenameEdited: false,
-      })
-    );
-    const fetchMock = installFetchMock({ authenticated: false, currentJob: null, currentLog: '' });
-    render(<App />);
-
-    expect(await screen.findByRole('heading', { name: /登录/i })).toBeInTheDocument();
-    expect(window.localStorage.getItem(workflowStorageKey)).toBeNull();
-    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/api/jobs/current'))).toBe(false);
-  });
-
-  it('restores review step after refresh with valid session without calling /api/jobs/current/log', async () => {
+  it('restores review step after refresh without calling /api/jobs/current/log', async () => {
     window.localStorage.setItem(localeStorageKey, 'en');
     window.localStorage.setItem(
       workflowStorageKey,
@@ -523,7 +420,6 @@ describe('App', () => {
       })
     );
     const fetchMock = installFetchMock({
-      authenticated: true,
       currentJob: {
         id: 'job-123',
         sourceName: 'Nightcrawler Disc',
@@ -582,28 +478,6 @@ describe('App', () => {
     expect(await screen.findByText(/request failed with status 409/i)).toBeInTheDocument();
   });
 
-  it('logs out and clears local state when a protected request returns 401', async () => {
-    window.localStorage.setItem(
-      workflowStorageKey,
-      JSON.stringify({
-        step: 'review',
-        sources: [source],
-        selectedSourceId: source.id,
-        bdinfoText: 'PLAYLIST REPORT',
-        parsedBDInfo,
-        draft,
-        filenamePreview: expectedDefaultFilename,
-        outputFilename: expectedDefaultFilename,
-        filenameEdited: false,
-      })
-    );
-    installUnauthorizedAfterSessionFetchMock();
-    render(<App />);
-
-    expect(await screen.findByRole('heading', { name: /登录/i })).toBeInTheDocument();
-    expect(window.localStorage.getItem(workflowStorageKey)).toBeNull();
-  });
-
   it('clears the old log immediately when starting a new remux', async () => {
     let releaseSubmit!: () => void;
     const submitDelay = new Promise<void>((resolve) => {
@@ -627,7 +501,6 @@ describe('App', () => {
     );
 
     installFetchMock({
-      authenticated: true,
       currentJob: {
         id: 'job-old',
         sourceName: 'Nightcrawler Disc',
@@ -686,7 +559,6 @@ describe('App', () => {
       })
     );
     const fetchMock = installFetchMock({
-      authenticated: true,
       currentJob: {
         id: 'job-old',
         sourceName: 'Nightcrawler Disc',
@@ -825,7 +697,6 @@ describe('App', () => {
       })
     );
     installFetchMock({
-      authenticated: true,
       currentJob: {
         id: 'job-123',
         sourceName: 'Nightcrawler Disc',
@@ -849,7 +720,6 @@ describe('App', () => {
   it('hydrates running current task snapshot with command preview and progress', async () => {
     window.localStorage.setItem(localeStorageKey, 'en');
     installFetchMock({
-      authenticated: true,
       currentJob: {
         id: 'job-123',
         sourceName: 'Nightcrawler Disc',
@@ -943,7 +813,6 @@ describe('App', () => {
   it('allows jumping to an active background job from the topbar when starting on scan without a local draft', async () => {
     window.localStorage.setItem(localeStorageKey, 'en');
     installFetchMock({
-      authenticated: true,
       currentJob: {
         id: 'job-bg-1',
         sourceName: 'Background Disc',
@@ -967,11 +836,11 @@ describe('App', () => {
     expect(screen.getByText('55%')).toBeInTheDocument();
   });
 
-  it('toggles light/dark theme on the login page and persists preference', async () => {
+  it('toggles light/dark theme and persists preference', async () => {
     installFetchMock({ currentJob: null, currentLog: '' });
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: /登录/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /扫描片源/i })).toBeInTheDocument();
     expect(document.documentElement.classList.contains('dark')).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: /切换到深色主题/i }));
@@ -986,7 +855,7 @@ describe('App', () => {
   it('restores saved dark theme from localStorage and toggles back to light inside Layout', async () => {
     window.localStorage.setItem(localeStorageKey, 'en');
     window.localStorage.setItem(themeStorageKey, 'dark');
-    installFetchMock({ authenticated: true, currentJob: null, currentLog: '' });
+    installFetchMock({ currentJob: null, currentLog: '' });
 
     render(<App />);
 

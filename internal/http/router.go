@@ -9,9 +9,6 @@ import (
 )
 
 type Dependencies struct {
-	RequireAuth     func(http.Handler) http.Handler
-	Login           http.HandlerFunc
-	Session         http.HandlerFunc
 	SourcesList     http.HandlerFunc
 	SourcesResolve  http.HandlerFunc
 	SourcesDelete   http.HandlerFunc
@@ -30,20 +27,12 @@ func NewRouter(deps Dependencies) http.Handler {
 	}))
 	r.Use(cop.Handler)
 
-	r.Post("/api/login", deps.Login)
-	r.Get("/api/session", deps.Session)
-
-	r.Group(func(protected chi.Router) {
-		if deps.RequireAuth != nil {
-			protected.Use(deps.RequireAuth)
-		}
-		protected.Get("/api/sources", deps.SourcesList)
-		protected.Delete("/api/sources", deps.SourcesDelete)
-		protected.Post("/api/sources/resolve", deps.SourcesResolve)
-		protected.Post("/api/jobs", deps.JobsCreate)
-		protected.Get("/api/jobs/current", deps.JobsCurrent)
-		protected.Post("/api/jobs/current/stop", deps.JobsCurrentStop)
-	})
+	r.Get("/api/sources", deps.SourcesList)
+	r.Delete("/api/sources", deps.SourcesDelete)
+	r.Post("/api/sources/resolve", deps.SourcesResolve)
+	r.Post("/api/jobs", deps.JobsCreate)
+	r.Get("/api/jobs/current", deps.JobsCurrent)
+	r.Post("/api/jobs/current/stop", deps.JobsCurrentStop)
 
 	return r
 }

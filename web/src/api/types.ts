@@ -9,11 +9,6 @@ export type SourceEntry = {
   modifiedAt: string;
 };
 
-export type SessionInfo = {
-  authenticated: boolean;
-  outputDir?: string;
-};
-
 export type ParsedBDInfo = {
   playlistName: string;
   discTitle?: string;

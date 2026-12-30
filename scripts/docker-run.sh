@@ -9,7 +9,7 @@ REMUX_OUTPUT_HOST_DIR="${REMUX_OUTPUT_HOST_DIR:-$PWD/remux_output}"
 
 mkdir -p "${APP_DATA_HOST_DIR}" "${CONFIG_HOST_DIR}" "${REMUX_OUTPUT_HOST_DIR}"
 
-DOCKER_ENV_ARGS=(-e "DISABLE_AUTH=${DISABLE_AUTH:-true}")
+DOCKER_ENV_ARGS=()
 if [[ -n "${MAKEMKV_PAID_KEY:-}" ]]; then
   DOCKER_ENV_ARGS+=(-e "MAKEMKV_PAID_KEY=${MAKEMKV_PAID_KEY}")
 fi
@@ -19,6 +19,6 @@ docker run --rm -it \
   "${DOCKER_ENV_ARGS[@]}" \
   -v "${APP_DATA_HOST_DIR}:/app/data" \
   -v "${CONFIG_HOST_DIR}:/config" \
-  -v "${BD_INPUT_HOST_DIR}:/bd_input:ro" \
+  -v "${BD_INPUT_HOST_DIR}:/bd_input" \
   -v "${REMUX_OUTPUT_HOST_DIR}:/remux" \
   "${IMAGE_TAG}"

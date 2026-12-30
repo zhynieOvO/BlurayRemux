@@ -5,16 +5,8 @@ import type {
   Job,
   ParsedBDInfo,
   ResolveWarning,
-  SessionInfo,
   SourceEntry,
 } from './types';
-
-export class UnauthorizedError extends Error {
-  constructor() {
-    super('Unauthorized');
-    this.name = 'UnauthorizedError';
-  }
-}
 
 export class ApiError extends Error {
   status: number;
@@ -121,9 +113,6 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     headers,
   });
 
-  if (response.status === 401) {
-    throw new UnauthorizedError();
-  }
   if (!response.ok) {
     throw await readApiError(response);
   }
@@ -140,19 +129,6 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 export function createApiClient(basePath = '/api') {
   return {
-    async login(password: string): Promise<SessionInfo> {
-      return await request<SessionInfo>(`${basePath}/login`, {
-        method: 'POST',
-        body: JSON.stringify({ password }),
-      });
-    },
-
-    async getSession(): Promise<SessionInfo> {
-      return await request<SessionInfo>(`${basePath}/session`, {
-        method: 'GET',
-      });
-    },
-
     async listSources(): Promise<SourceEntry[]> {
       return await request<SourceEntry[]>(`${basePath}/sources`, {
         method: 'GET',

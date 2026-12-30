@@ -219,4 +219,38 @@ describe('Layout', () => {
 
     expect(screen.getByRole('button', { name: /switch to light theme/i })).toBeInTheDocument();
   });
+
+  it('allows clicking unlocked steps in navigation while disabling locked future steps', () => {
+    const onSelectStep = vi.fn();
+    render(
+      <Layout
+        currentStep="editor"
+        unlockedSteps={{ scan: true, bdinfo: true, editor: true, review: false }}
+        onSelectStep={onSelectStep}
+        locale="en"
+        onToggleLocale={vi.fn()}
+        context={{
+          source: 'Nightcrawler Disc',
+          playlist: '00800.MPLS',
+          output: 'Nightcrawler.mkv',
+          task: 'Ready',
+        }}
+      >
+        <div>editor body</div>
+      </Layout>
+    );
+
+    const scanStep = screen.getByRole('button', { name: /scan/i });
+    const bdinfoStep = screen.getByRole('button', { name: /bdinfo/i });
+    const reviewStep = screen.getByRole('button', { name: /review/i });
+
+    expect(scanStep).toBeEnabled();
+    expect(bdinfoStep).toBeEnabled();
+    expect(reviewStep).toBeDisabled();
+
+    scanStep.click();
+    expect(onSelectStep).toHaveBeenCalledWith('scan');
+    reviewStep.click();
+    expect(onSelectStep).toHaveBeenCalledTimes(1);
+  });
 });

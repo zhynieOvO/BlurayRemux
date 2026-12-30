@@ -16,21 +16,20 @@ describe('UI primitives', () => {
       </>
     );
 
-    expect(screen.getByRole('button', { name: 'Primary' })).toHaveClass('bg-blue-700', 'h-9', 'rounded-md');
-    expect(screen.getByRole('button', { name: 'Primary' })).not.toHaveClass('rounded-lg');
-    expect(screen.getByRole('button', { name: 'Subtle' })).toHaveClass('border-zinc-200', 'h-8', 'rounded-md');
-    expect(screen.getByRole('button', { name: 'Danger' })).toHaveClass('bg-red-600', 'rounded-md');
-    expect(screen.getByRole('button', { name: 'Ghost' })).toHaveClass('text-zinc-600', 'rounded-md');
+    expect(screen.getByRole('button', { name: 'Primary' })).toHaveClass('bg-[#0071e3]', 'h-9', 'rounded-lg');
+    expect(screen.getByRole('button', { name: 'Subtle' })).toHaveClass('border-black/12', 'h-8', 'rounded-lg');
+    expect(screen.getByRole('button', { name: 'Danger' })).toHaveClass('bg-[#d70015]', 'rounded-lg');
+    expect(screen.getByRole('button', { name: 'Ghost' })).toHaveClass('text-[#515154]', 'rounded-lg');
   });
 
   it('renders localized status badges for running, succeeded, and failed jobs', () => {
     const { rerender } = render(<StatusBadge status="running" locale="en" />);
-    expect(screen.getByText('Running')).toHaveClass('text-amber-700');
+    expect(screen.getByText('Running')).toHaveClass('text-[#b25000]');
 
     rerender(<StatusBadge status="succeeded" locale="en" />);
-    expect(screen.getByText('Succeeded')).toHaveClass('text-emerald-700');
+    expect(screen.getByText('Succeeded')).toHaveClass('text-[#1a7f37]');
 
     rerender(<StatusBadge status="failed" locale="zh" />);
-    expect(screen.getByText('失败')).toHaveClass('text-red-700');
+    expect(screen.getByText('失败')).toHaveClass('text-[#d70015]');
   });
 });

@@ -3,7 +3,6 @@ package makemkv
 import "strings"
 
 var sensitiveEnvVars = map[string]struct{}{
-	"APP_PASSWORD":    {},
 	"MAKEMKV_PAID_KEY": {},
 }
 

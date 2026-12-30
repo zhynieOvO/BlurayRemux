@@ -1,47 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, UnauthorizedError, createApiClient } from '../api/client';
+import { ApiError, createApiClient } from '../api/client';
 
 describe('createApiClient', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  it('logs in and returns SessionInfo with credentials same-origin', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input)).toBe('/api/login');
-      expect(init?.method).toBe('POST');
-      expect(init?.credentials).toBe('same-origin');
-      expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
-      expect(JSON.parse(String(init?.body))).toEqual({ password: 'secret' });
-      return new Response(JSON.stringify({ authenticated: true, outputDir: '/remux' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const client = createApiClient('/api');
-    await expect(client.login('secret')).resolves.toEqual({
-      authenticated: true,
-      outputDir: '/remux',
-    });
-  });
-
-  it('fetches session status without sending Content-Type on GET', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input)).toBe('/api/session');
-      expect(init?.method).toBe('GET');
-      expect(init?.credentials).toBe('same-origin');
-      expect(new Headers(init?.headers).has('Content-Type')).toBe(false);
-      return new Response(JSON.stringify({ authenticated: false }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    });
-    vi.stubGlobal('fetch', fetchMock);
-
-    const client = createApiClient('/api');
-    await expect(client.getSession()).resolves.toEqual({ authenticated: false });
   });
 
   it('lists sources via GET without Authorization or Content-Type headers', async () => {
@@ -62,7 +24,7 @@ describe('createApiClient', () => {
     await expect(client.listSources()).resolves.toEqual([]);
   });
 
-  it('deletes a source by id with the protected DELETE endpoint', async () => {
+  it('deletes a source by id via DELETE /api/sources', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(String(input)).toBe('/api/sources');
       expect(init?.method).toBe('DELETE');
@@ -246,7 +208,7 @@ describe('createApiClient', () => {
     await expect(client.stopCurrentJob()).resolves.toBeUndefined();
   });
 
-  it('extracts unified JSON errors, falls back to plain-text, and throws UnauthorizedError on 401', async () => {
+  it('extracts unified JSON errors and falls back to plain-text errors', async () => {
     const client = createApiClient('/api');
 
     vi.stubGlobal(
@@ -305,16 +267,5 @@ describe('createApiClient', () => {
       )
     );
     await expect(client.resolveSource('disc-1', 'bad')).rejects.toThrow('plain text failure');
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () =>
-        new Response(JSON.stringify({ error: { code: 'unauthorized', message: 'unauthorized' } }), {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      )
-    );
-    await expect(client.listSources()).rejects.toBeInstanceOf(UnauthorizedError);
   });
 });

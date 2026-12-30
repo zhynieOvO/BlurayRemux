@@ -11,7 +11,7 @@ type ThemeToggleProps = {
   className?: string;
 };
 
-/** Renders a localized button to toggle between light and dark themes. */
+/** Renders a localized macOS toolbar button to toggle between light and dark themes. */
 export function ThemeToggle({ theme, locale, onToggle, className }: ThemeToggleProps) {
   const text = getMessages(locale);
   const isDark = theme === 'dark';

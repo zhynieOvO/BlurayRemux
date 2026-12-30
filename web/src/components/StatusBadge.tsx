@@ -9,16 +9,16 @@ type StatusBadgeProps = {
 
 const statusConfig: Record<JobStatus, { pill: string; dot: string }> = {
   running: {
-    pill: 'bg-amber-50 text-amber-700 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-500/30',
-    dot: 'bg-amber-500 animate-pulse',
+    pill: 'bg-[#b25000]/10 text-[#b25000] ring-[#b25000]/20 dark:bg-[#ff9f0a]/16 dark:text-[#ffb340] dark:ring-[#ff9f0a]/30',
+    dot: 'bg-[#e67700] dark:bg-[#ff9f0a] animate-pulse',
   },
   succeeded: {
-    pill: 'bg-emerald-50 text-emerald-700 ring-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30',
-    dot: 'bg-emerald-500',
+    pill: 'bg-[#1a7f37]/10 text-[#1a7f37] ring-[#1a7f37]/20 dark:bg-[#30d158]/16 dark:text-[#30d158] dark:ring-[#30d158]/30',
+    dot: 'bg-[#1a7f37] dark:bg-[#30d158]',
   },
   failed: {
-    pill: 'bg-red-50 text-red-700 ring-red-200/80 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-500/30',
-    dot: 'bg-red-500',
+    pill: 'bg-[#d70015]/10 text-[#d70015] ring-[#d70015]/20 dark:bg-[#ff453a]/16 dark:text-[#ff6961] dark:ring-[#ff453a]/30',
+    dot: 'bg-[#d70015] dark:bg-[#ff453a]',
   },
 };
 
@@ -29,7 +29,7 @@ export function StatusBadge({ status, locale = 'zh' }: StatusBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset whitespace-nowrap',
         styles.pill
       )}
     >

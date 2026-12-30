@@ -65,7 +65,7 @@ describe('ScanPage', () => {
 
     const radio = screen.getByRole('radio', { name: new RegExp(longPathSource.name, 'i') });
     expect(radio).toBeChecked();
-    expect(radio.closest('.rounded-lg')).toHaveClass('border-blue-600');
+    expect(radio.closest('[data-selected="true"]')).toHaveClass('border-[#0071e3]');
   });
 
   it('keeps continue disabled until a source is selected and forwards selection changes', () => {
@@ -179,18 +179,42 @@ describe('ScanPage', () => {
 
     expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
 
-    fireEvent.click(screen.getByRole('button', { name: /latest modified/i }));
+    fireEvent.click(screen.getByRole('button', { name: /name a-z/i }));
+    expect(screen.getByRole('button', { name: /name a-z/i })).toHaveAttribute('aria-pressed', 'true');
     expect(cardTitles()).toEqual(['Alpha Film', 'Zulu ISO']);
 
-    fireEvent.click(screen.getByRole('button', { name: /name a-z/i }));
+    fireEvent.click(screen.getByRole('button', { name: /file size/i }));
+    expect(screen.getByRole('button', { name: /file size/i })).toHaveAttribute('aria-pressed', 'true');
     expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
-    expect(screen.getByRole('button', { name: /file size/i })).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zulu' } });
     expect(cardTitles()).toEqual(['Zulu ISO']);
 
     fireEvent.click(screen.getByRole('button', { name: /clear filter/i }));
     expect(cardTitles()).toEqual(['Zulu ISO', 'Alpha Film']);
+  });
+
+  it('selects source and advances on double-clicking a source card', () => {
+    const onSelectSource = vi.fn();
+    const onNext = vi.fn();
+    render(
+      <ScanPage
+        locale="en"
+        loading={false}
+        error={null}
+        sources={[longPathSource, secondSource]}
+        selectedSourceId={null}
+        onScan={vi.fn()}
+        onSelectSource={onSelectSource}
+        onNext={onNext}
+      />
+    );
+
+    const cardLabel = screen.getByText(secondSource.name).closest('label');
+    expect(cardLabel).not.toBeNull();
+    fireEvent.doubleClick(cardLabel!);
+    expect(onSelectSource).toHaveBeenCalledWith(secondSource.id);
+    expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   it('shows delete only for remuxed sources and confirms before requesting deletion', () => {

@@ -10,11 +10,9 @@ type MessageSet = {
     workflow: string;
     skipToMain: string;
     directCopy: string;
+    engineSub: string;
     stepLabel: (step: number) => string;
     descriptions: Record<'scan' | 'bdinfo' | 'editor' | 'review', string>;
-    loginTitle: string;
-    loginDescription: string;
-    loginHint: string;
     inputHint: string;
   };
   layout: {
@@ -36,23 +34,13 @@ type MessageSet = {
     buildTimeTitle: string;
     buildTimeFallback: string;
     readyState: string;
-    lockedState: string;
     pendingValue: string;
-    steps: Record<'login' | 'scan' | 'bdinfo' | 'editor' | 'review', string>;
+    steps: Record<'scan' | 'bdinfo' | 'editor' | 'review', string>;
   };
   status: {
     running: string;
     succeeded: string;
     failed: string;
-  };
-  login: {
-    title: string;
-    passwordLabel: string;
-    passwordPlaceholder: string;
-    continueButton: string;
-    passwordRequired: string;
-    showPassword: string;
-    hidePassword: string;
   };
   scan: {
     title: string;
@@ -62,6 +50,7 @@ type MessageSet = {
     empty: string;
     searchPlaceholder: string;
     clearSearch: string;
+    sortAriaLabel: string;
     sortByModified: string;
     sortByName: string;
     sortBySize: string;
@@ -76,9 +65,12 @@ type MessageSet = {
   };
   bdinfo: {
     title: string;
+    selectedSourceLabel: string;
     placeholder: string;
     clearButton: string;
     sampleTitle: string;
+    playlistDetected: string;
+    linesCount: (count: number) => string;
     backButton: string;
     submitButton: string;
     submittingButton: string;
@@ -86,6 +78,7 @@ type MessageSet = {
   };
   editor: {
     title: string;
+    metadataHeading: string;
     titleLabel: string;
     titlePlaceholder: string;
     videoTrackNameLabel: string;
@@ -159,8 +152,6 @@ type MessageSet = {
     remuxCompletedNotificationBody: (outputName: string) => string;
   };
   app: {
-    loginFailed: string;
-    loginRateLimited: string;
     scanFailed: string;
     bdinfoParseFailed: string;
     playlistInspectTimeout: string;
@@ -175,20 +166,18 @@ export const messages: Record<Locale, MessageSet> = {
   zh: {
     workbench: {
       workspace: '蓝光封装工作台',
-      workflow: '处理步骤',
+      workflow: '工作流程',
       skipToMain: '跳到主要内容',
       directCopy: '原轨直拷',
+      engineSub: 'BDMV / ISO 无损直封 MKV',
       stepLabel: (step) => '第 ' + step + ' 步 / 共 4 步',
       descriptions: {
-        scan: '选择要处理的蓝光目录或 ISO 镜像。',
-        bdinfo: '粘贴包含 PLAYLIST REPORT 的完整 BDInfo 文本，MakeMKV 会核对播放列表和轨道。',
-        editor: '检查检测结果，选择要保留的音轨和字幕，再设置名称、顺序及默认轨。',
-        review: '确认输出文件与轨道。开始后可在这里查看进度和日志。',
+        scan: '选择要处理的蓝光 BDMV 目录或 ISO 镜像，双击片源可直接进入下一步。',
+        bdinfo: '粘贴包含 PLAYLIST REPORT 的完整 BDInfo 文本，MakeMKV 将核对播放列表与轨道信息。',
+        editor: '审阅并微调视频属性、输出文件名，勾选并排序需要保留的音轨与字幕。',
+        review: '核对最终输出路径与轨道清单，启动封装后可实时查看进度与日志。',
       },
-      loginTitle: '保留原始轨道，封装为 MKV',
-      loginDescription: '打开蓝光目录或 ISO，挑选音轨和字幕。MakeMKV 直接复制所选轨道。',
-      loginHint: '输入部署时配置的访问密码。',
-      inputHint: '把 BDMV 光盘目录或 ISO 文件放入片源挂载目录后重新扫描。',
+      inputHint: '把 BDMV 光盘目录或 ISO 文件放入片源挂载目录后刷新扫描。',
     },
     layout: {
       appTitle: 'BlurayRemux',
@@ -209,10 +198,8 @@ export const messages: Record<Locale, MessageSet> = {
       buildTimeTitle: '构建时间',
       buildTimeFallback: '未注入',
       readyState: '就绪',
-      lockedState: '未登录',
       pendingValue: '等待上一步',
       steps: {
-        login: '登录',
         scan: '扫描',
         bdinfo: 'BDInfo',
         editor: '轨道',
@@ -224,15 +211,6 @@ export const messages: Record<Locale, MessageSet> = {
       succeeded: '已完成',
       failed: '失败',
     },
-    login: {
-      title: '登录',
-      passwordLabel: '密码',
-      passwordPlaceholder: '请输入密码',
-      continueButton: '继续',
-      passwordRequired: '请输入密码。',
-      showPassword: '显示密码',
-      hidePassword: '隐藏密码',
-    },
     scan: {
       title: '扫描片源',
       scanButton: '扫描片源',
@@ -241,6 +219,7 @@ export const messages: Record<Locale, MessageSet> = {
       empty: '暂无片源，支持 BDMV 目录和 ISO 文件。',
       searchPlaceholder: '按名称或路径筛选...',
       clearSearch: '清除筛选',
+      sortAriaLabel: '排序方式',
       sortByModified: '最新修改',
       sortByName: '名称 A-Z',
       sortBySize: '文件大小',
@@ -255,9 +234,12 @@ export const messages: Record<Locale, MessageSet> = {
     },
     bdinfo: {
       title: 'BDInfo',
+      selectedSourceLabel: '当前片源',
       placeholder: '粘贴完整 BDInfo 文本...',
       clearButton: '清空',
       sampleTitle: 'BDInfo 样例',
+      playlistDetected: '已检测到 PLAYLIST REPORT',
+      linesCount: (count: number) => `${count} 行`,
       backButton: '返回',
       submitButton: '下一步',
       submittingButton: '解析中...',
@@ -265,6 +247,7 @@ export const messages: Record<Locale, MessageSet> = {
     },
     editor: {
       title: '轨道编辑',
+      metadataHeading: '输出元数据与命名',
       titleLabel: '标题',
       titlePlaceholder: 'Nightcrawler.2014',
       videoTrackNameLabel: '视频轨道名称',
@@ -338,8 +321,6 @@ export const messages: Record<Locale, MessageSet> = {
       remuxCompletedNotificationBody: (outputName: string) => `输出已就绪：${outputName}`,
     },
     app: {
-      loginFailed: '登录失败。',
-      loginRateLimited: '登录失败次数过多，请稍后再试。',
       scanFailed: '片源扫描失败。',
       bdinfoParseFailed: 'BDInfo 解析失败。',
       playlistInspectTimeout: 'MakeMKV 读盘超时。请查看服务端日志，检查是否有文件读取错误。',
@@ -351,21 +332,19 @@ export const messages: Record<Locale, MessageSet> = {
   },
   en: {
     workbench: {
-      workspace: 'Blu-ray workspace',
+      workspace: 'Blu-ray Remux Workbench',
       workflow: 'Workflow',
       skipToMain: 'Skip to main content',
-      directCopy: 'Direct copy',
+      directCopy: 'Direct Copy',
+      engineSub: 'Lossless BDMV / ISO to MKV',
       stepLabel: (step) => 'Step ' + step + ' of 4',
       descriptions: {
-        scan: 'Choose a Blu-ray folder or ISO image to start.',
-        bdinfo: 'Paste the full BDInfo report, including PLAYLIST REPORT, so MakeMKV can check the playlist and tracks.',
-        editor: 'Check the detected tracks, choose the audio and subtitles to keep, and set their names, order, and flags.',
-        review: 'Confirm the output file and tracks. Follow export progress and logs here.',
+        scan: 'Choose a Blu-ray BDMV folder or ISO image. Double-click a source to continue immediately.',
+        bdinfo: 'Paste the full BDInfo report including PLAYLIST REPORT so MakeMKV can verify the playlist and tracks.',
+        editor: 'Review video attributes and output naming, then select, reorder, and label audio and subtitle tracks.',
+        review: 'Confirm the output destination and track manifest, then monitor remux progress and logs.',
       },
-      loginTitle: 'Keep your original tracks in MKV',
-      loginDescription: 'Open a Blu-ray folder or ISO, then choose your audio and subtitles. MakeMKV copies the selected tracks.',
-      loginHint: 'Enter the access password set during deployment.',
-      inputHint: 'Put a BDMV disc folder or ISO file in the mounted source directory and rescan.',
+      inputHint: 'Place a BDMV disc folder or ISO file into the mounted source directory and rescan.',
     },
     layout: {
       appTitle: 'BlurayRemux',
@@ -386,10 +365,8 @@ export const messages: Record<Locale, MessageSet> = {
       buildTimeTitle: 'Build Time',
       buildTimeFallback: 'Not injected',
       readyState: 'Ready',
-      lockedState: 'Locked',
       pendingValue: 'Waiting',
       steps: {
-        login: 'Login',
         scan: 'Scan',
         bdinfo: 'BDInfo',
         editor: 'Tracks',
@@ -401,15 +378,6 @@ export const messages: Record<Locale, MessageSet> = {
       succeeded: 'Succeeded',
       failed: 'Failed',
     },
-    login: {
-      title: 'Login',
-      passwordLabel: 'Password',
-      passwordPlaceholder: 'Enter password',
-      continueButton: 'Continue',
-      passwordRequired: 'Password is required.',
-      showPassword: 'Show password',
-      hidePassword: 'Hide password',
-    },
     scan: {
       title: 'Scan Sources',
       scanButton: 'Scan Sources',
@@ -418,6 +386,7 @@ export const messages: Record<Locale, MessageSet> = {
       empty: 'No sources yet. Supports BDMV folders and ISO files.',
       searchPlaceholder: 'Filter by name or path...',
       clearSearch: 'Clear filter',
+      sortAriaLabel: 'Sort order',
       sortByModified: 'Latest Modified',
       sortByName: 'Name A-Z',
       sortBySize: 'File Size',
@@ -432,9 +401,12 @@ export const messages: Record<Locale, MessageSet> = {
     },
     bdinfo: {
       title: 'BDInfo',
+      selectedSourceLabel: 'Selected Source',
       placeholder: 'Paste full BDInfo text...',
       clearButton: 'Clear',
       sampleTitle: 'BDInfo Example',
+      playlistDetected: 'PLAYLIST REPORT detected',
+      linesCount: (count: number) => `${count} lines`,
       backButton: 'Back',
       submitButton: 'Continue',
       submittingButton: 'Parsing...',
@@ -442,6 +414,7 @@ export const messages: Record<Locale, MessageSet> = {
     },
     editor: {
       title: 'Track Editor',
+      metadataHeading: 'Output Metadata & Naming',
       titleLabel: 'Title',
       titlePlaceholder: 'Nightcrawler.2014',
       videoTrackNameLabel: 'Video track name',
@@ -515,8 +488,6 @@ export const messages: Record<Locale, MessageSet> = {
       remuxCompletedNotificationBody: (outputName: string) => `Output ready: ${outputName}`,
     },
     app: {
-      loginFailed: 'Login failed.',
-      loginRateLimited: 'Too many failed login attempts. Please try again later.',
       scanFailed: 'Source scan failed.',
       bdinfoParseFailed: 'BDInfo parse failed.',
       playlistInspectTimeout: 'MakeMKV timed out while scanning the disc. Check the server log for read errors.',

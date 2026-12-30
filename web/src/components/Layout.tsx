@@ -6,10 +6,12 @@ import { ThemeToggle } from './ThemeToggle';
 import { getMessages, type Locale } from '../i18n';
 import type { Theme } from '../theme';
 
-export type WorkflowStep = 'login' | 'scan' | 'bdinfo' | 'editor' | 'review';
+export type WorkflowStep = 'scan' | 'bdinfo' | 'editor' | 'review';
 
 type LayoutProps = PropsWithChildren<{
   currentStep: WorkflowStep;
+  unlockedSteps?: Partial<Record<WorkflowStep, boolean>>;
+  onSelectStep?: (step: WorkflowStep) => void;
   locale: Locale;
   onToggleLocale: () => void;
   theme?: Theme;
@@ -30,6 +32,8 @@ const steps = ['scan', 'bdinfo', 'editor', 'review'] as const;
 
 export function Layout({
   currentStep,
+  unlockedSteps,
+  onSelectStep,
   locale,
   onToggleLocale,
   theme = 'light',
@@ -43,59 +47,80 @@ export function Layout({
 }: LayoutProps) {
   const text = getMessages(locale);
   const buildTime = import.meta.env.VITE_BUILD_TIME || text.layout.buildTimeFallback;
-  const activeStep = currentStep === 'login' ? 'scan' : currentStep;
-  const activeIndex = steps.indexOf(activeStep);
+  const activeIndex = steps.indexOf(currentStep);
   const contextFields = [
     { key: 'source', value: context.source, icon: Disc, label: text.layout.contextLabels.source },
     { key: 'playlist', value: context.playlist, icon: ListVideo, label: text.layout.contextLabels.playlist },
     { key: 'output', value: context.output, icon: FileVideo, label: text.layout.contextLabels.output },
   ].filter(({ value }) => value && value !== text.layout.pendingValue);
-  const showTask = Boolean(
-    context.task && context.task !== text.layout.readyState && context.task !== text.layout.lockedState
-  );
+  const showTask = Boolean(context.task && context.task !== text.layout.readyState);
 
   return (
-    <div className="workbench">
-      <a className="workbench__skip" href="#workbench-main">{text.workbench.skipToMain}</a>
-      <aside className="workbench__rail">
-        <Brand name={text.layout.appTitle} />
-        <nav className="workbench-nav" aria-label={text.layout.shellNavAria}>
-          <div className="workbench-nav__caption" aria-hidden="true">{text.workbench.workflow}</div>
-          <ol className="workbench-nav__steps">
+    <div className="mac-shell">
+      <a className="mac-shell__skip" href="#workbench-main">
+        {text.workbench.skipToMain}
+      </a>
+
+      <aside className="mac-sidebar">
+        <div className="mac-sidebar__brand">
+          <Brand name={text.layout.appTitle} />
+        </div>
+
+        <nav className="mac-nav" aria-label={text.layout.shellNavAria}>
+          <div className="mac-nav__caption" aria-hidden="true">
+            {text.workbench.workflow}
+          </div>
+          <ol className="mac-nav__list">
             {steps.map((step, index) => {
-              const isCompleted = index < activeIndex;
+              const isActive = step === currentStep;
+              const isUnlocked = unlockedSteps ? Boolean(unlockedSteps[step]) : index <= activeIndex;
+              const isCompleted = index < activeIndex && isUnlocked;
+
               return (
                 <li key={step}>
-                  <span
-                    className="workbench-nav__step"
-                    aria-current={step === activeStep ? 'step' : undefined}
+                  <button
+                    type="button"
+                    className="mac-nav__item"
+                    aria-current={isActive ? 'step' : undefined}
                     data-complete={isCompleted || undefined}
+                    disabled={!isUnlocked}
+                    onClick={() => {
+                      if (isUnlocked && !isActive) {
+                        onSelectStep?.(step);
+                      }
+                    }}
                   >
-                    <span className="workbench-nav__number" aria-hidden="true">
-                      {isCompleted ? <Check size={14} strokeWidth={2.5} /> : index + 1}
+                    <span className="mac-nav__badge" aria-hidden="true">
+                      {isCompleted ? <Check size={13} strokeWidth={2.6} /> : index + 1}
                     </span>
-                    <span>{text.layout.steps[step]}</span>
-                  </span>
+                    <span className="mac-nav__label">{text.layout.steps[step]}</span>
+                  </button>
                 </li>
               );
             })}
           </ol>
         </nav>
-        <div className="workbench__engine">
-          <span className="workbench__engine-dot" aria-hidden="true" />
-          <span>MakeMKV</span>
-          <span>{text.workbench.directCopy}</span>
+
+        <div className="mac-sidebar__engine">
+          <div className="mac-sidebar__engine-row">
+            <span className="mac-sidebar__engine-dot" aria-hidden="true" />
+            <span>MakeMKV</span>
+            <span className="font-normal text-[#6e6e73] dark:text-[#98989d]">· {text.workbench.directCopy}</span>
+          </div>
+          <span className="mac-sidebar__engine-sub">{text.workbench.engineSub}</span>
         </div>
       </aside>
 
-      <header className="workbench__toolbar">
-        <div className="workbench__toolbar-inner">
-          <Brand name={text.layout.appTitle} />
-          <span className="workbench__toolbar-label">{text.workbench.workspace}</span>
-          <div className="workbench__tools">
+      <header className="mac-toolbar">
+        <div className="mac-toolbar__inner">
+          <div className="mac-toolbar__lead">
+            <Brand name={text.layout.appTitle} />
+            <span className="mac-toolbar__workspace">{text.workbench.workspace}</span>
+          </div>
+          <div className="mac-toolbar__actions">
             {showViewActiveJob && onViewActiveJob ? (
               <Button variant="subtle" size="sm" onClick={onViewActiveJob}>
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#e67700] dark:bg-[#ff9f0a] animate-pulse" aria-hidden="true" />
                 <span>{text.layout.viewActiveJob}</span>
               </Button>
             ) : null}
@@ -114,25 +139,30 @@ export function Layout({
         </div>
       </header>
 
-      <main id="workbench-main" tabIndex={-1} className="workbench__main">
+      <main id="workbench-main" tabIndex={-1} className="mac-main">
         {contextFields.length || showTask ? (
-          <section aria-label={text.layout.contextAria} className="workbench-context">
-            <dl className="workbench-context__fields">
+          <section aria-label={text.layout.contextAria} className="mac-context">
+            <dl className="mac-context__fields">
               {contextFields.map(({ key, value, icon: Icon, label }) => (
-                <div className="workbench-context__item" key={key}>
-                  <dt><Icon size={15} aria-hidden="true" />{label}</dt>
+                <div className="mac-context__item" key={key}>
+                  <dt>
+                    <Icon size={13} aria-hidden="true" />
+                    {label}
+                  </dt>
                   <dd title={value}>{value}</dd>
                 </div>
               ))}
             </dl>
-            {showTask ? <span className="workbench-context__status">{context.task}</span> : null}
+            {showTask ? <span className="mac-context__status">{context.task}</span> : null}
           </section>
         ) : null}
         {children}
       </main>
 
-      <footer className="workbench__footer">
-        {text.layout.buildTimeTitle}: {buildTime}
+      <footer className="mac-footer">
+        <span>
+          {text.layout.buildTimeTitle}: {buildTime}
+        </span>
       </footer>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, UnauthorizedError, createApiClient } from './api/client';
+import { ApiError, createApiClient } from './api/client';
 import type { CurrentJobSnapshot, Draft, Job, ParsedBDInfo, ResolveWarning, SourceEntry } from './api/types';
 import type { WorkflowStep } from './components/Layout';
 import { buildFilenamePreview, validateOutputFilename } from './features/draft/filename';
@@ -21,8 +21,6 @@ import {
   type PersistedWorkflowState,
 } from './workflowState';
 import { loadStoredRemuxedSourceIds, saveStoredRemuxedSourceIds } from './remuxedSources';
-
-export type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
 
 const api = createApiClient();
 
@@ -47,21 +45,21 @@ export function useRemuxWorkflow() {
       : new Map()
   );
   const [locale, setLocale] = useState<Locale>(() => loadStoredLocale());
-  const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
-  const authStatusRef = useRef<AuthStatus>('checking');
-  const [sessionOutputDir, setSessionOutputDir] = useState('/remux');
-  const [step, setStep] = useState<WorkflowStep>(() =>
-    initialWorkflow?.step && initialWorkflow.step !== 'login' ? initialWorkflow.step : 'scan'
-  );
+  const [step, setStep] = useState<WorkflowStep>(() => initialWorkflow?.step ?? 'scan');
+  const stepRef = useRef<WorkflowStep>(step);
+  stepRef.current = step;
   const [sources, setSources] = useState<SourceEntry[]>(() => initialWorkflow?.sources ?? []);
+  const sourcesRef = useRef<SourceEntry[]>(sources);
+  sourcesRef.current = sources;
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(() => initialWorkflow?.selectedSourceId ?? null);
+  const selectedSourceIdRef = useRef<string | null>(selectedSourceId);
+  selectedSourceIdRef.current = selectedSourceId;
   const [scanning, setScanning] = useState(false);
   const [bdinfoText, setBdinfoText] = useState(() => initialWorkflow?.bdinfoText ?? '');
   const [parsedBDInfo, setParsedBDInfo] = useState<ParsedBDInfo | null>(() => initialWorkflow?.parsedBDInfo ?? null);
   const [resolveWarnings, setResolveWarnings] = useState<ResolveWarning[]>(() => initialWorkflow?.resolveWarnings ?? []);
   const [bdinfoError, setBdinfoError] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
-  const [loginError, setLoginError] = useState<string | null>(null);
   const [parsingBDInfo, setParsingBDInfo] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(() => initialWorkflow?.draft ?? null);
   const [outputFilename, setOutputFilename] = useState(() => initialWorkflow?.outputFilename ?? '');
@@ -81,20 +79,22 @@ export function useRemuxWorkflow() {
   const latestMessagesRef = useRef(text);
   latestMessagesRef.current = text;
   const selectedSource = sources.find((source) => source.id === selectedSourceId) ?? null;
-  const currentStep: WorkflowStep = authStatus === 'authenticated' ? step : 'login';
+  const currentStep: WorkflowStep = step;
+  const unlockedSteps: Record<WorkflowStep, boolean> = {
+    scan: true,
+    bdinfo: Boolean(selectedSource),
+    editor: Boolean(draft),
+    review: Boolean((selectedSource && parsedBDInfo && draft) || currentJob),
+  };
   const fallbackTitle = draft?.title || parsedBDInfo?.discTitle || selectedSource?.name || 'Untitled';
   const filenamePreview = draft ? buildFilenamePreview(draft, fallbackTitle) : '';
   const effectiveOutputFilename = filenameEdited ? outputFilename : filenamePreview;
-  const outputPath = `${draft?.outputDir || sessionOutputDir || '/remux'}/${effectiveOutputFilename}`;
+  const outputPath = `${draft?.outputDir || '/remux'}/${effectiveOutputFilename}`;
   const layoutContext = {
     source: selectedSource?.name || text.layout.pendingValue,
     playlist: parsedBDInfo?.playlistName || text.layout.pendingValue,
     output: effectiveOutputFilename || text.layout.pendingValue,
-    task: currentJob
-      ? text.status[currentJob.status]
-      : authStatus === 'authenticated'
-        ? text.layout.readyState
-        : text.layout.lockedState,
+    task: currentJob ? text.status[currentJob.status] : text.layout.readyState,
   };
 
   const latestWorkflowStateRef = useRef<PersistedWorkflowState>({
@@ -170,9 +170,6 @@ export function useRemuxWorkflow() {
   };
 
   const persistWorkflowState = (jobId: string | null) => {
-    if (authStatusRef.current !== 'authenticated') {
-      return;
-    }
     saveStoredWorkflowState({
       ...latestWorkflowStateRef.current,
       currentJobId: jobId,
@@ -186,12 +183,8 @@ export function useRemuxWorkflow() {
   };
 
   useEffect(() => {
-    if (authStatus !== 'authenticated') {
-      return;
-    }
     persistWorkflowState(currentWorkflowJobId);
   }, [
-    authStatus,
     step,
     sources,
     selectedSourceId,
@@ -237,16 +230,6 @@ export function useRemuxWorkflow() {
     setSubmittingJob(false);
     setStoppingJob(false);
     setScanError(null);
-  };
-
-  const handleUnauthorized = () => {
-    authStatusRef.current = 'unauthenticated';
-    resetWorkflowState();
-    saveStoredWorkflowState(null);
-    setSources([]);
-    setLoginError(null);
-    setAuthStatus('unauthenticated');
-    setStep('login');
   };
 
   const loadCurrentJobSnapshot = async ({ resetLog = false }: { resetLog?: boolean } = {}) => {
@@ -353,50 +336,54 @@ export function useRemuxWorkflow() {
     try {
       const result = await loadCurrentJobSnapshot({ resetLog });
       applyCurrentJobSnapshot(result);
-    } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        handleUnauthorized();
-        return;
-      }
+    } catch {
+      // Ignore transient current-job polling failures.
     }
   };
 
   const refreshCurrentJobRef = useRef(refreshCurrentJob);
   refreshCurrentJobRef.current = refreshCurrentJob;
 
-  useEffect(() => {
-    let cancelled = false;
-    const bootstrapSession = async () => {
-      try {
-        const session = await api.getSession();
-        if (cancelled) {
-          return;
-        }
-        if (!session.authenticated) {
-          handleUnauthorized();
-          return;
-        }
-        authStatusRef.current = 'authenticated';
-        setSessionOutputDir(session.outputDir || '/remux');
-        setAuthStatus('authenticated');
-        await refreshCurrentJobRef.current({ resetLog: true });
-      } catch {
-        if (!cancelled) {
-          handleUnauthorized();
-        }
+  const handleScan = async (preserveSelection = true, options?: { silent?: boolean }) => {
+    setScanning(true);
+    setScanError(null);
+    try {
+      const scannedSources = await api.listSources();
+      setSources(scannedSources);
+      const currentSelected = selectedSourceIdRef.current;
+      if (scannedSources.length === 0) {
+        setSelectedSourceId(null);
+      } else if (!preserveSelection) {
+        setSelectedSourceId(null);
+      } else if (!currentSelected || !scannedSources.some((source) => source.id === currentSelected)) {
+        setSelectedSourceId(scannedSources[0].id);
       }
-    };
-    void bootstrapSession();
+      if (stepRef.current === 'bdinfo' && !scannedSources.some((source) => source.id === currentSelected)) {
+        setStep('scan');
+      }
+    } catch (error) {
+      if (!options?.silent) {
+        setScanError(error instanceof Error ? error.message : latestMessagesRef.current.app.scanFailed);
+      }
+    } finally {
+      setScanning(false);
+    }
+  };
 
-    return () => {
-      cancelled = true;
-    };
+  const handleScanRef = useRef(handleScan);
+  handleScanRef.current = handleScan;
+
+  useEffect(() => {
+    void refreshCurrentJobRef.current({ resetLog: true });
+    if (stepRef.current === 'scan') {
+      void handleScanRef.current(true, { silent: true });
+    }
   }, []);
 
   const isJobRunning = currentJob?.status === 'running';
 
   useEffect(() => {
-    if (authStatus !== 'authenticated' || !isJobRunning || submittingJob || stoppingJob) {
+    if (!isJobRunning || submittingJob || stoppingJob) {
       return;
     }
 
@@ -407,52 +394,7 @@ export function useRemuxWorkflow() {
     return () => {
       window.clearInterval(interval);
     };
-  }, [authStatus, isJobRunning, submittingJob, stoppingJob]);
-
-  const handleLogin = async (password: string) => {
-    try {
-      const session = await api.login(password);
-      setLoginError(null);
-      authStatusRef.current = 'authenticated';
-      setSessionOutputDir(session.outputDir || '/remux');
-      setAuthStatus('authenticated');
-      setStep('scan');
-      void refreshCurrentJob({ resetLog: true });
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 429 && error.code === 'too_many_requests') {
-        setLoginError(text.app.loginRateLimited);
-        return;
-      }
-      setLoginError(error instanceof Error ? error.message : text.app.loginFailed);
-    }
-  };
-
-  const handleScan = async (preserveSelection = true) => {
-    setScanning(true);
-    setScanError(null);
-    try {
-      const scannedSources = await api.listSources();
-      setSources(scannedSources);
-      if (scannedSources.length === 0) {
-        setSelectedSourceId(null);
-      } else if (!preserveSelection) {
-        setSelectedSourceId(null);
-      } else if (!selectedSourceId || !scannedSources.some((source) => source.id === selectedSourceId)) {
-        setSelectedSourceId(scannedSources[0].id);
-      }
-      if (step === 'bdinfo' && !scannedSources.some((source) => source.id === selectedSourceId)) {
-        setStep('scan');
-      }
-    } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        handleUnauthorized();
-        return;
-      }
-      setScanError(error instanceof Error ? error.message : text.app.scanFailed);
-    } finally {
-      setScanning(false);
-    }
-  };
+  }, [isJobRunning, submittingJob, stoppingJob]);
 
   const [deletingSourceId, setDeletingSourceId] = useState<string | null>(null);
   const handleDeleteSource = async (sourceId: string) => {
@@ -467,10 +409,6 @@ export function useRemuxWorkflow() {
       unmarkSourceRemuxed(sourceId);
       await handleScan();
     } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        handleUnauthorized();
-        return;
-      }
       setScanError(error instanceof Error ? error.message : text.app.scanFailed);
     } finally {
       setDeletingSourceId(null);
@@ -484,7 +422,11 @@ export function useRemuxWorkflow() {
   };
 
   const handleSourceSelect = (sourceId: string) => {
+    if (sourceId === selectedSourceIdRef.current) {
+      return;
+    }
     clearInactiveCurrentJobSnapshot();
+    selectedSourceIdRef.current = sourceId;
     setSelectedSourceId(sourceId);
     setParsedBDInfo(null);
     setResolveWarnings([]);
@@ -509,7 +451,7 @@ export function useRemuxWorkflow() {
     setBdinfoError(null);
     try {
       const resolved = await api.resolveSource(selectedSource.id, bdinfoText);
-      const nextDraft = normalizeDraft(resolved.draft, sessionOutputDir);
+      const nextDraft = normalizeDraft(resolved.draft);
       if (!nextDraft.video.name?.trim()) {
         nextDraft.video = {
           ...nextDraft.video,
@@ -525,10 +467,6 @@ export function useRemuxWorkflow() {
       setOverwriteConflictPath(null);
       setStep('editor');
     } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        handleUnauthorized();
-        return;
-      }
       if (error instanceof ApiError && error.status === 409 && error.code === 'task_already_running') {
         setBdinfoError(text.app.currentJobRunning);
         void refreshCurrentJob({ resetLog: true });
@@ -601,10 +539,6 @@ export function useRemuxWorkflow() {
         applyCurrentJobSnapshot(result);
       }
     } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        handleUnauthorized();
-        return;
-      }
       if (error instanceof ApiError && error.status === 409 && error.code === 'output_file_exists') {
         setOverwriteConflictPath(error.path || outputPath);
         setSubmitError(null);
@@ -637,11 +571,7 @@ export function useRemuxWorkflow() {
       await api.stopCurrentJob();
       const result = await loadCurrentJobSnapshot();
       applyCurrentJobSnapshot(result);
-    } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        handleUnauthorized();
-        return;
-      }
+    } catch {
       try {
         const result = await loadCurrentJobSnapshot();
         const applied = applyCurrentJobSnapshot(result);
@@ -649,11 +579,8 @@ export function useRemuxWorkflow() {
           setSubmitError(null);
           return;
         }
-      } catch (refreshError) {
-        if (refreshError instanceof UnauthorizedError) {
-          handleUnauthorized();
-          return;
-        }
+      } catch {
+        // Ignore fallback refresh failure.
       }
       setSubmitError(text.app.stopFailed);
     } finally {
@@ -661,11 +588,31 @@ export function useRemuxWorkflow() {
     }
   };
 
+  const goToStep = (nextStep: WorkflowStep) => {
+    const hasSelectedSource = Boolean(
+      selectedSourceIdRef.current &&
+        sourcesRef.current.some((source) => source.id === selectedSourceIdRef.current)
+    );
+    const canEnter =
+      nextStep === 'scan'
+        ? true
+        : nextStep === 'bdinfo'
+          ? hasSelectedSource
+          : unlockedSteps[nextStep];
+    if (!canEnter) {
+      return;
+    }
+    setStep(nextStep);
+    if (nextStep === 'scan' && sourcesRef.current.length === 0 && !scanning) {
+      void handleScan(true, { silent: true });
+    }
+  };
+
   return {
     locale,
     step,
     currentStep,
-    authStatus,
+    unlockedSteps,
     sources,
     remuxedSourceIds,
     deletingSourceId,
@@ -678,7 +625,6 @@ export function useRemuxWorkflow() {
     resolveWarnings,
     bdinfoError,
     scanError,
-    loginError,
     parsingBDInfo,
     draft,
     filenamePreview,
@@ -693,7 +639,7 @@ export function useRemuxWorkflow() {
     outputPath,
     layoutContext,
     toggleLocale: () => setLocale((current) => (current === 'zh' ? 'en' : 'zh')),
-    goToStep: (nextStep: WorkflowStep) => setStep(nextStep),
+    goToStep,
     openActiveJob: () => setStep('review'),
     setBdinfoText,
     updateOutputFilename: (value: string) => {
@@ -707,11 +653,10 @@ export function useRemuxWorkflow() {
       setOverwriteConflictPath(null);
     },
     updateDraft: (nextDraft: Draft) => {
-      setDraft(normalizeDraft(nextDraft, sessionOutputDir));
+      setDraft(normalizeDraft(nextDraft));
       setOverwriteConflictPath(null);
     },
     clearOverwriteConflict: () => setOverwriteConflictPath(null),
-    handleLogin,
     handleScan,
     handleSourceSelect,
     handleParseBDInfo,

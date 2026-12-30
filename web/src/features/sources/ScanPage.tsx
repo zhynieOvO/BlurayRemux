@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  ArrowUpDown,
   Check,
   Clock,
+  Disc3,
+  Folder,
   HardDrive,
   RefreshCw,
   Search,
@@ -30,6 +31,8 @@ type ScanPageProps = {
   onDeleteSource?: (sourceId: string) => void;
   onNext: () => void;
 };
+
+type SortKey = 'modified' | 'name' | 'size';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
@@ -69,7 +72,7 @@ export function ScanPage({
 }: ScanPageProps) {
   const text = getMessages(locale);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'modified' | 'name' | 'size'>('modified');
+  const [sortBy, setSortBy] = useState<SortKey>('modified');
 
   const visibleSources = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -90,7 +93,10 @@ export function ScanPage({
       }
       const timeA = Date.parse(a.modifiedAt);
       const timeB = Date.parse(b.modifiedAt);
-      return (Number.isFinite(timeB) ? timeB : 0) - (Number.isFinite(timeA) ? timeA : 0) || a.name.localeCompare(b.name);
+      return (
+        (Number.isFinite(timeB) ? timeB : 0) - (Number.isFinite(timeA) ? timeA : 0) ||
+        a.name.localeCompare(b.name)
+      );
     });
     return filtered;
   }, [searchQuery, sortBy, sources]);
@@ -105,17 +111,23 @@ export function ScanPage({
     return type;
   };
 
+  const sortOptions: { key: SortKey; label: string }[] = [
+    { key: 'modified', label: text.scan.sortByModified },
+    { key: 'name', label: text.scan.sortByName },
+    { key: 'size', label: text.scan.sortBySize },
+  ];
+
   return (
-    <section className="space-y-3 sm:space-y-4">
+    <section className="space-y-4">
       <WorkflowHeader
         step={text.workbench.stepLabel(1)}
         title={text.scan.title}
         description={text.workbench.descriptions.scan}
-        detail={sources.length > 0 ? <span className="workbench-tag tabular-nums">{sources.length}</span> : undefined}
+        detail={sources.length > 0 ? <span className="mac-pill">{sources.length}</span> : undefined}
         actions={
           <>
-            <Button variant={selectedSourceId ? 'subtle' : 'primary'} onClick={() => void onScan()} disabled={loading}>
-              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
+            <Button variant="subtle" onClick={() => void onScan()} disabled={loading}>
+              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} aria-hidden="true" />
               <span>{loading ? text.scan.scanningButton : text.scan.scanButton}</span>
             </Button>
             <Button onClick={onNext} disabled={!selectedSourceId || loading}>
@@ -129,7 +141,7 @@ export function ScanPage({
       {error ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-red-200 dark:border-red-900/70 bg-red-50/70 dark:bg-red-950/50 px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-xs text-red-700 dark:text-red-300"
+          className="flex items-start gap-2.5 rounded-xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
         >
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="break-words">{error}</span>
@@ -137,27 +149,41 @@ export function ScanPage({
       ) : null}
 
       {sources.length === 0 ? (
-        <div className="source-empty" aria-busy={loading}>
-          <div className="source-empty__icon">
-            {loading ? <RefreshCw size={25} className="animate-spin" aria-hidden="true" /> : <HardDrive size={25} aria-hidden="true" />}
+        loading ? (
+          <div className="space-y-3" aria-busy="true">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {[0, 1].map((idx) => (
+                <div key={idx} className="mac-card p-4 space-y-3 animate-pulse">
+                  <div className="flex items-center justify-between">
+                    <div className="h-5 w-24 rounded-md bg-black/[0.07] dark:bg-white/[0.08]" />
+                    <div className="h-4 w-4 rounded-full bg-black/[0.07] dark:bg-white/[0.08]" />
+                  </div>
+                  <div className="h-4 w-4/5 rounded bg-black/[0.07] dark:bg-white/[0.08]" />
+                  <div className="h-3.5 w-3/5 rounded bg-black/[0.05] dark:bg-white/[0.06]" />
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-xs text-[#6e6e73] dark:text-[#98989d]">{text.scan.scanningButton}</p>
           </div>
-          <h2 className="source-empty__title">{loading ? text.scan.scanningButton : text.scan.empty}</h2>
-          {!loading ? (
-            <>
-              <p className="source-empty__hint">{text.workbench.inputHint}</p>
-              <div className="source-empty__formats" aria-hidden="true">
-                <span className="workbench-tag">BDMV</span>
-                <span className="workbench-tag">ISO</span>
-              </div>
-            </>
-          ) : null}
-        </div>
+        ) : (
+          <div className="mac-empty">
+            <div className="mac-empty__icon">
+              <HardDrive size={24} strokeWidth={1.8} aria-hidden="true" />
+            </div>
+            <h2 className="text-[15px] font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">{text.scan.empty}</h2>
+            <p className="max-w-md text-[13px] text-[#515154] dark:text-[#aeaeb2]">{text.workbench.inputHint}</p>
+            <div className="flex items-center gap-2 pt-1" aria-hidden="true">
+              <span className="mac-pill">BDMV</span>
+              <span className="mac-pill">ISO</span>
+            </div>
+          </div>
+        )
       ) : (
         <>
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 dark:text-zinc-500"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6e6e73] dark:text-[#98989d]"
                 aria-hidden="true"
               />
               <input
@@ -166,48 +192,64 @@ export function ScanPage({
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={text.scan.searchPlaceholder}
                 aria-label={text.scan.searchPlaceholder}
-                className="w-full h-9 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 pl-9 pr-8 text-base sm:text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 appearance-none focus:border-blue-500 dark:focus:border-blue-400 focus:ring-3 focus:ring-blue-500/15 dark:focus:ring-blue-400/20 focus:outline-none transition"
+                className="mac-input h-9 pl-9 pr-8 text-base sm:text-[13px] appearance-none"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label={text.scan.clearSearch}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#6e6e73] hover:text-[#1d1d1f] dark:text-[#98989d] dark:hover:text-[#f5f5f7] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               ) : null}
             </div>
-            <Button
-              variant="subtle"
-              onClick={() => setSortBy((current) => current === 'modified' ? 'name' : current === 'name' ? 'size' : 'modified')}
-            >
-              <ArrowUpDown className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
-              <span>{sortBy === 'modified' ? text.scan.sortByModified : sortBy === 'name' ? text.scan.sortByName : text.scan.sortBySize}</span>
-            </Button>
+
+            <div className="mac-segmented shrink-0 self-start sm:self-auto" role="group" aria-label={text.scan.sortAriaLabel}>
+              {sortOptions.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  className="mac-segmented__btn"
+                  aria-pressed={sortBy === option.key}
+                  onClick={() => setSortBy(option.key)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {visibleSources.length === 0 ? (
-            <div className="rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 sm:px-6 py-8 sm:py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            <div className="mac-card px-6 py-10 text-center text-[13px] text-[#6e6e73] dark:text-[#98989d]">
               {text.scan.noSearchMatches}
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {visibleSources.map((source) => {
                 const isSelected = source.id === selectedSourceId;
                 const isRemuxed = remuxedSourceIds.includes(source.id);
                 return (
                   <div
                     key={source.id}
+                    data-selected={isSelected || undefined}
                     className={cn(
-                      'rounded-lg border transition-all',
+                      'mac-card overflow-hidden transition-[border-color,box-shadow,background-color] duration-150',
                       isSelected
-                        ? 'border-blue-600 dark:border-blue-500 bg-blue-50/30 dark:bg-blue-950/35 ring-1 ring-blue-600/20 dark:ring-blue-500/30'
-                        : 'border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700'
+                        ? 'border-[#0071e3] dark:border-[#0a84ff] bg-[#0071e3]/[0.035] dark:bg-[#0a84ff]/[0.1] ring-2 ring-[#0071e3]/18 dark:ring-[#0a84ff]/28'
+                        : 'hover:border-black/16 dark:hover:border-white/18'
                     )}
                   >
-                    <label className="group relative flex flex-col gap-1.5 sm:gap-2 p-3 sm:p-4 cursor-pointer">
+                    <label
+                      className="group relative flex flex-col gap-2.5 p-4 cursor-pointer"
+                      onDoubleClick={() => {
+                        if (!loading) {
+                          onSelectSource(source.id);
+                          onNext();
+                        }
+                      }}
+                    >
                       <input
                         type="radio"
                         name="source"
@@ -216,34 +258,43 @@ export function ScanPage({
                         onChange={() => onSelectSource(source.id)}
                         aria-label={text.scan.selectSource(source.name)}
                       />
+
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span
                             className={cn(
-                              'inline-flex items-center rounded-sm px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset',
+                              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset',
                               source.type === 'iso'
-                                ? 'bg-violet-50 text-violet-700 ring-violet-200/70 dark:bg-violet-950/60 dark:text-violet-300 dark:ring-violet-500/30'
-                                : 'bg-sky-50 text-sky-700 ring-sky-200/70 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-500/30'
+                                ? 'bg-[#5856d6]/10 text-[#4845c7] ring-[#5856d6]/20 dark:bg-[#5e5ce6]/18 dark:text-[#a2a0ff] dark:ring-[#5e5ce6]/30'
+                                : 'bg-[#0071e3]/10 text-[#0066cc] ring-[#0071e3]/20 dark:bg-[#0a84ff]/18 dark:text-[#5ac8fa] dark:ring-[#0a84ff]/30'
                             )}
                           >
+                            {source.type === 'iso' ? (
+                              <Disc3 className="h-3 w-3" aria-hidden="true" />
+                            ) : (
+                              <Folder className="h-3 w-3" aria-hidden="true" />
+                            )}
                             {typeLabel(source.type)}
                           </span>
-                          <span className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">{formatBytes(source.size)}</span>
+                          <span className="text-xs font-medium text-[#515154] dark:text-[#aeaeb2] tabular-nums">
+                            {formatBytes(source.size)}
+                          </span>
                         </div>
+
                         <div className="flex items-center gap-2">
                           {isRemuxed ? (
-                            <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200/70 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30">
-                              <Check className="h-3 w-3" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#1a7f37]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1a7f37] ring-1 ring-inset ring-[#1a7f37]/20 dark:bg-[#30d158]/16 dark:text-[#30d158] dark:ring-[#30d158]/30">
+                              <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
                               {text.scan.remuxedBadge}
                             </span>
                           ) : null}
                           <span
                             aria-hidden="true"
                             className={cn(
-                              'h-4 w-4 rounded-full border flex items-center justify-center transition-colors shrink-0',
+                              'h-[18px] w-[18px] rounded-full border flex items-center justify-center transition-colors shrink-0',
                               isSelected
-                                ? 'border-blue-600 bg-blue-600 dark:border-blue-500 dark:bg-blue-500 text-white'
-                                : 'border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 group-hover:border-zinc-400 dark:group-hover:border-zinc-500'
+                                ? 'border-[#0071e3] bg-[#0071e3] dark:border-[#0a84ff] dark:bg-[#0a84ff] text-white'
+                                : 'border-black/20 dark:border-white/25 bg-white dark:bg-[#1c1c1e] group-hover:border-black/35 dark:group-hover:border-white/40'
                             )}
                           >
                             {isSelected ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : null}
@@ -253,23 +304,27 @@ export function ScanPage({
 
                       <div className="space-y-1 min-w-0">
                         <div
-                          className="text-sm font-medium text-zinc-900 dark:text-zinc-100 leading-snug line-clamp-2 break-all"
+                          className="text-[14px] font-semibold text-[#1d1d1f] dark:text-[#f5f5f7] leading-snug line-clamp-2 break-all"
                           title={source.name}
                         >
                           {source.name}
                         </div>
-                        <div className="font-mono text-xs text-zinc-400 dark:text-zinc-500 truncate" title={source.path}>
+                        <div
+                          className="font-mono text-[11.5px] text-[#6e6e73] dark:text-[#98989d] truncate"
+                          title={source.path}
+                        >
                           {source.path}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500 tabular-nums pt-0.5">
+                      <div className="flex items-center gap-1.5 text-[11.5px] text-[#6e6e73] dark:text-[#98989d] tabular-nums">
                         <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span>{formatModifiedDate(source.modifiedAt, locale)}</span>
                       </div>
                     </label>
+
                     {isRemuxed && onDeleteSource ? (
-                      <div className="flex justify-end px-3 pb-3 sm:px-4 sm:pb-4">
+                      <div className="flex justify-end border-t border-black/[0.06] dark:border-white/[0.07] bg-black/[0.015] dark:bg-white/[0.02] px-4 py-2">
                         <Button
                           variant="danger"
                           size="sm"
@@ -282,7 +337,9 @@ export function ScanPage({
                           }}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{deletingSourceId === source.id ? text.scan.deletingSource : text.scan.deleteSource}</span>
+                          <span>
+                            {deletingSourceId === source.id ? text.scan.deletingSource : text.scan.deleteSource}
+                          </span>
                         </Button>
                       </div>
                     ) : null}
