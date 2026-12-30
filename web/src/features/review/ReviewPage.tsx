@@ -122,7 +122,7 @@ export function ReviewPage({
 
       {draft && !currentJob && (outputPath || outputFilename) ? (
         <div className="mac-card p-3.5 sm:p-4 flex items-center gap-3.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0071e3]/10 dark:bg-[#0a84ff]/18 text-[#0066cc] dark:text-[#5ac8fa]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]">
             <FileVideo size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -325,7 +325,7 @@ export function ReviewPage({
                   'h-full rounded-full transition-[width] duration-300',
                   currentJob.status === 'succeeded' && 'bg-[#1a7f37] dark:bg-[#30d158]',
                   currentJob.status === 'failed' && 'bg-[#d70015] dark:bg-[#ff453a]',
-                  currentJob.status === 'running' && 'bg-[#0071e3] dark:bg-[#0a84ff] mac-progress-bar__sheen'
+                  currentJob.status === 'running' && 'bg-[var(--accent)] mac-progress-bar__sheen'
                 )}
                 style={{ width: `${progressPercent}%` }}
               />

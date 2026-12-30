@@ -16,10 +16,24 @@ describe('UI primitives', () => {
       </>
     );
 
-    expect(screen.getByRole('button', { name: 'Primary' })).toHaveClass('bg-[#0071e3]', 'h-9', 'rounded-lg');
-    expect(screen.getByRole('button', { name: 'Subtle' })).toHaveClass('border-black/12', 'h-8', 'rounded-lg');
-    expect(screen.getByRole('button', { name: 'Danger' })).toHaveClass('bg-[#d70015]', 'rounded-lg');
-    expect(screen.getByRole('button', { name: 'Ghost' })).toHaveClass('text-[#515154]', 'rounded-lg');
+    expect(screen.getByRole('button', { name: 'Primary' })).toHaveClass(
+      'bg-[var(--accent)]',
+      'h-9',
+      'rounded-[var(--radius-control)]'
+    );
+    expect(screen.getByRole('button', { name: 'Subtle' })).toHaveClass(
+      'border-[var(--separator-strong)]',
+      'h-8',
+      'rounded-[var(--radius-control)]'
+    );
+    expect(screen.getByRole('button', { name: 'Danger' })).toHaveClass(
+      'bg-[var(--danger)]',
+      'rounded-[var(--radius-control)]'
+    );
+    expect(screen.getByRole('button', { name: 'Ghost' })).toHaveClass(
+      'text-[var(--ink-secondary)]',
+      'rounded-[var(--radius-control)]'
+    );
   });
 
   it('renders localized status badges for running, succeeded, and failed jobs', () => {

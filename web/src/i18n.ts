@@ -1,4 +1,5 @@
 import type { ResolveWarning } from './api/types';
+import type { ThemeStyle } from './theme';
 
 export type Locale = 'zh' | 'en';
 
@@ -29,6 +30,9 @@ type MessageSet = {
     themeDark: string;
     themeToLight: string;
     themeToDark: string;
+    themeStyleButton: string;
+    themeStyleHeading: string;
+    themeStyles: Record<ThemeStyle, { name: string; description: string }>;
     backToScan: string;
     viewActiveJob: string;
     buildTimeTitle: string;
@@ -206,6 +210,30 @@ export const messages: Record<Locale, MessageSet> = {
       themeDark: '深色',
       themeToLight: '切换到浅色主题',
       themeToDark: '切换到深色主题',
+      themeStyleButton: '切换界面风格',
+      themeStyleHeading: '界面风格',
+      themeStyles: {
+        macos: {
+          name: 'macOS',
+          description: '经典苹果工作台与通透磨砂侧栏',
+        },
+        cinema: {
+          name: '影院暗金',
+          description: '后期调色间暖炭黑与琥珀金点缀',
+        },
+        linear: {
+          name: 'Linear 极简',
+          description: '极细边框、纯净黑白灰与靛蓝微光',
+        },
+        console: {
+          name: '工业控制台',
+          description: '硬朗方角硬件面板与高识别信号橙',
+        },
+        paper: {
+          name: '暖纸护眼',
+          description: '柔和暖米纸感底色与森系墨绿',
+        },
+      },
       backToScan: '返回扫描',
       viewActiveJob: '查看进行中任务',
       buildTimeTitle: '构建时间',
@@ -388,6 +416,30 @@ export const messages: Record<Locale, MessageSet> = {
       themeDark: 'Dark',
       themeToLight: 'Switch to light theme',
       themeToDark: 'Switch to dark theme',
+      themeStyleButton: 'Switch theme style',
+      themeStyleHeading: 'Theme Style',
+      themeStyles: {
+        macos: {
+          name: 'macOS',
+          description: 'Classic Apple workbench with translucent sidebar',
+        },
+        cinema: {
+          name: 'Cinema Gold',
+          description: 'Color-suite charcoal with warm amber accents',
+        },
+        linear: {
+          name: 'Linear Minimal',
+          description: 'Razor-thin borders, stark neutral, indigo aura',
+        },
+        console: {
+          name: 'Studio Console',
+          description: 'Crisp hardware corners with signal-orange accent',
+        },
+        paper: {
+          name: 'Warm Paper',
+          description: 'Eye-friendly parchment surface and forest green',
+        },
+      },
       backToScan: 'Back to Scan',
       viewActiveJob: 'View Active Job',
       buildTimeTitle: 'Build Time',

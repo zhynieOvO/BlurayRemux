@@ -2,9 +2,10 @@ import type { PropsWithChildren } from 'react';
 import { Check, Disc, FileVideo, Languages, ListVideo, RotateCcw } from 'lucide-react';
 import { Brand } from './Brand';
 import { Button } from './Button';
+import { ThemeStylePicker } from './ThemeStylePicker';
 import { ThemeToggle } from './ThemeToggle';
 import { getMessages, type Locale } from '../i18n';
-import type { Theme } from '../theme';
+import type { Theme, ThemeStyle } from '../theme';
 
 export type WorkflowStep = 'scan' | 'bdinfo' | 'editor' | 'review';
 
@@ -16,6 +17,8 @@ type LayoutProps = PropsWithChildren<{
   onToggleLocale: () => void;
   theme?: Theme;
   onToggleTheme?: () => void;
+  themeStyle?: ThemeStyle;
+  onSelectThemeStyle?: (style: ThemeStyle) => void;
   onBackToScan?: () => Promise<void> | void;
   backToScanDisabled?: boolean;
   showViewActiveJob?: boolean;
@@ -38,6 +41,8 @@ export function Layout({
   onToggleLocale,
   theme = 'light',
   onToggleTheme,
+  themeStyle = 'macos',
+  onSelectThemeStyle,
   onBackToScan,
   backToScanDisabled = false,
   showViewActiveJob = false,
@@ -133,6 +138,14 @@ export function Layout({
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{text.layout.backToScan}</span>
               </Button>
+            ) : null}
+            {onSelectThemeStyle ? (
+              <ThemeStylePicker
+                theme={theme}
+                themeStyle={themeStyle}
+                locale={locale}
+                onSelect={onSelectThemeStyle}
+              />
             ) : null}
             {onToggleTheme ? <ThemeToggle theme={theme} locale={locale} onToggle={onToggleTheme} /> : null}
             <Button variant="ghost" size="sm" onClick={onToggleLocale}>

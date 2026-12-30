@@ -3,17 +3,21 @@ import {
   applyTheme,
   loadStoredTheme,
   resolveInitialTheme,
+  resolveInitialThemeStyle,
   saveStoredTheme,
+  saveStoredThemeStyle,
   type Theme,
+  type ThemeStyle,
 } from './theme';
 
-/** Manages light/dark theme state, DOM synchronization, and OS preference fallback. */
+/** Manages light/dark mode + visual style preset state, DOM sync, and OS preference fallback. */
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(() => resolveInitialTheme());
+  const [themeStyle, setThemeStyleState] = useState<ThemeStyle>(() => resolveInitialThemeStyle());
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    applyTheme(theme, themeStyle);
+  }, [theme, themeStyle]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -46,5 +50,10 @@ export function useTheme() {
     });
   }, []);
 
-  return { theme, toggleTheme };
+  const setThemeStyle = useCallback((nextStyle: ThemeStyle) => {
+    saveStoredThemeStyle(nextStyle);
+    setThemeStyleState(nextStyle);
+  }, []);
+
+  return { theme, toggleTheme, themeStyle, setThemeStyle };
 }

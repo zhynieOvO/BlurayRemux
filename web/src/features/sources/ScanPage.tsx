@@ -408,9 +408,9 @@ export function ScanPage({
                 className="h-9 px-2.5 text-xs font-medium min-w-[5.25rem]"
               >
                 {sortOrder === 'asc' ? (
-                  <ArrowUp className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff] shrink-0" aria-hidden="true" />
+                  <ArrowUp className="h-3.5 w-3.5 text-[var(--accent-ink)] shrink-0" aria-hidden="true" />
                 ) : (
-                  <ArrowDown className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff] shrink-0" aria-hidden="true" />
+                  <ArrowDown className="h-3.5 w-3.5 text-[var(--accent-ink)] shrink-0" aria-hidden="true" />
                 )}
                 <span>{activeOrderLabel}</span>
               </Button>
@@ -445,8 +445,8 @@ export function ScanPage({
                     className={cn(
                       'mac-card overflow-hidden transition-[border-color,box-shadow,background-color] duration-150',
                       isSelected
-                        ? 'border-[#0071e3] dark:border-[#0a84ff] bg-[#0071e3]/[0.035] dark:bg-[#0a84ff]/[0.1] ring-2 ring-[#0071e3]/18 dark:ring-[#0a84ff]/28'
-                        : 'hover:border-black/16 dark:hover:border-white/18'
+                        ? 'mac-card--selected'
+                        : 'hover:border-[var(--separator-strong)]'
                     )}
                   >
                     <label
@@ -501,8 +501,8 @@ export function ScanPage({
                             className={cn(
                               'h-[18px] w-[18px] rounded-full border flex items-center justify-center transition-colors shrink-0',
                               isSelected
-                                ? 'border-[#0071e3] bg-[#0071e3] dark:border-[#0a84ff] dark:bg-[#0a84ff] text-white'
-                                : 'border-black/20 dark:border-white/25 bg-white dark:bg-[#1c1c1e] group-hover:border-black/35 dark:group-hover:border-white/40'
+                                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
+                                : 'border-[var(--separator-strong)] bg-[var(--bg-surface)] group-hover:border-[var(--ink-tertiary)]'
                             )}
                           >
                             {isSelected ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : null}

@@ -12,13 +12,13 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#0071e3] text-white shadow-[0_1px_2px_rgba(0,113,227,0.32),inset_0_0.5px_0_rgba(255,255,255,0.28)] hover:bg-[#0062c4] active:bg-[#0055ad] dark:bg-[#0a84ff] dark:text-white dark:hover:bg-[#2997ff] dark:active:bg-[#0070e0]',
+    'bg-[var(--accent)] text-[var(--accent-fg)] shadow-[var(--shadow-primary)] hover:bg-[var(--accent-hover)] active:bg-[var(--accent-active)]',
   subtle:
-    'bg-white text-[#1d1d1f] border border-black/12 shadow-[0_1px_1.5px_rgba(0,0,0,0.05)] hover:bg-[#f5f5f7] hover:border-black/18 active:bg-[#ebebee] dark:bg-[#2c2c30] dark:text-[#f5f5f7] dark:border-white/14 dark:hover:bg-[#36363b] dark:hover:border-white/20 dark:active:bg-[#3f3f45]',
+    'bg-[var(--bg-control)] text-[var(--ink-primary)] border border-[var(--separator-strong)] shadow-[var(--shadow-control)] hover:bg-[var(--bg-control-hover)] active:bg-[var(--bg-control-active)]',
   danger:
-    'bg-[#d70015] text-white shadow-[0_1px_2px_rgba(215,0,21,0.28),inset_0_0.5px_0_rgba(255,255,255,0.2)] hover:bg-[#b80012] active:bg-[#9c000f] dark:bg-[#ff453a] dark:text-white dark:hover:bg-[#ff6259] dark:active:bg-[#e6392f]',
+    'bg-[var(--danger)] text-white shadow-[0_1px_2px_rgba(215,0,21,0.28),inset_0_0.5px_0_rgba(255,255,255,0.2)] hover:bg-[var(--danger-hover)] active:opacity-90',
   ghost:
-    'text-[#515154] hover:text-[#1d1d1f] hover:bg-black/[0.05] active:bg-black/[0.08] dark:text-[#aeaeb2] dark:hover:text-[#f5f5f7] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12]',
+    'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-ghost-hover)] active:bg-[var(--bg-ghost-active)]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -38,9 +38,9 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap transition-[background-color,border-color,color,transform,box-shadow] duration-150 cursor-pointer select-none',
+        'inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-control)] font-medium whitespace-nowrap transition-[background-color,border-color,color,transform,box-shadow] duration-150 cursor-pointer select-none',
         'active:scale-[0.985]',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/45 dark:focus-visible:ring-[#0a84ff]/55 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#1c1c1e]',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg-canvas)]',
         'disabled:pointer-events-none disabled:opacity-40',
         variantClasses[variant],
         sizeClasses[size],
