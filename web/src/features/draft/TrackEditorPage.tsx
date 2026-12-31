@@ -265,7 +265,7 @@ export function TrackEditorPage({
                         aria-label={text.editor.moveUp(track.name)}
                         disabled={index === 0}
                         onClick={() => handleReorderByOffset(group, track.id, -1)}
-                        className="inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-full border border-white/80 dark:border-white/15 bg-white/75 dark:bg-white/[0.08] text-[#484d58] dark:text-[#b8c0d0] shadow-[0_1px_3px_rgba(15,35,70,0.06),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white dark:hover:bg-white/[0.14] hover:text-[#14171f] dark:hover:text-[#f5f7fc] disabled:opacity-35 disabled:pointer-events-none cursor-pointer transition-colors"
+                        className="inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-md border border-white/80 dark:border-white/15 bg-white/75 dark:bg-white/[0.08] text-[#484d58] dark:text-[#b8c0d0] shadow-[0_1px_3px_rgba(15,35,70,0.06),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white dark:hover:bg-white/[0.14] hover:text-[#14171f] dark:hover:text-[#f5f7fc] disabled:opacity-35 disabled:pointer-events-none cursor-pointer transition-colors"
                       >
                         <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -274,7 +274,7 @@ export function TrackEditorPage({
                         aria-label={text.editor.moveDown(track.name)}
                         disabled={index === tracks.length - 1}
                         onClick={() => handleReorderByOffset(group, track.id, 1)}
-                        className="inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-full border border-white/80 dark:border-white/15 bg-white/75 dark:bg-white/[0.08] text-[#484d58] dark:text-[#b8c0d0] shadow-[0_1px_3px_rgba(15,35,70,0.06),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white dark:hover:bg-white/[0.14] hover:text-[#14171f] dark:hover:text-[#f5f7fc] disabled:opacity-35 disabled:pointer-events-none cursor-pointer transition-colors"
+                        className="inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-md border border-white/80 dark:border-white/15 bg-white/75 dark:bg-white/[0.08] text-[#484d58] dark:text-[#b8c0d0] shadow-[0_1px_3px_rgba(15,35,70,0.06),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white dark:hover:bg-white/[0.14] hover:text-[#14171f] dark:hover:text-[#f5f7fc] disabled:opacity-35 disabled:pointer-events-none cursor-pointer transition-colors"
                       >
                         <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -421,7 +421,7 @@ export function TrackEditorPage({
       {warnings.length > 0 ? (
         <section
           role="status"
-          className="mac-reveal rounded-2xl border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.07] dark:bg-[#ff9f0a]/[0.12] px-4 py-3 text-xs text-[#8f3f00] dark:text-[#ffd080] space-y-1.5"
+          className="mac-reveal rounded-lg border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.07] dark:bg-[#ff9f0a]/[0.12] px-4 py-3 text-xs text-[#8f3f00] dark:text-[#ffd080] space-y-1.5"
         >
           <div className="flex items-center gap-1.5 font-semibold">
             <AlertTriangle className="h-4 w-4 text-[#b25000] dark:text-[#ff9f0a] shrink-0" aria-hidden="true" />

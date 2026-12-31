@@ -16,10 +16,10 @@ describe('UI primitives', () => {
       </>
     );
 
-    expect(screen.getByRole('button', { name: 'Primary' })).toHaveClass('mac-btn--primary', 'bg-[#0071e3]', 'h-9', 'rounded-full');
-    expect(screen.getByRole('button', { name: 'Subtle' })).toHaveClass('mac-btn--subtle', 'h-8', 'rounded-full');
-    expect(screen.getByRole('button', { name: 'Danger' })).toHaveClass('mac-btn--danger', 'bg-[#d70015]', 'rounded-full');
-    expect(screen.getByRole('button', { name: 'Ghost' })).toHaveClass('mac-btn--ghost', 'rounded-full');
+    expect(screen.getByRole('button', { name: 'Primary' })).toHaveClass('mac-btn--primary', 'bg-[#0071e3]', 'h-9', 'rounded-lg');
+    expect(screen.getByRole('button', { name: 'Subtle' })).toHaveClass('mac-btn--subtle', 'h-8', 'rounded-lg');
+    expect(screen.getByRole('button', { name: 'Danger' })).toHaveClass('mac-btn--danger', 'bg-[#d70015]', 'rounded-lg');
+    expect(screen.getByRole('button', { name: 'Ghost' })).toHaveClass('mac-btn--ghost', 'rounded-lg');
   });
 
   it('renders localized status badges for running, succeeded, and failed jobs', () => {

@@ -35,7 +35,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'mac-btn inline-flex items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap cursor-pointer select-none',
+        'mac-btn inline-flex items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap cursor-pointer select-none',
         'active:scale-[0.97]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]/45 dark:focus-visible:ring-[#0a84ff]/55 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#0b0e14]',
         'disabled:pointer-events-none disabled:opacity-40',

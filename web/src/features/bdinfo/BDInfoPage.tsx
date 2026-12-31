@@ -235,7 +235,7 @@ export function BDInfoPage({
         {clipboardNotice ? (
           <div
             role="status"
-            className="mac-reveal flex items-start gap-2 rounded-2xl border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.06] dark:bg-[#ff9f0a]/[0.12] px-3.5 py-2.5 text-xs text-[#8f3f00] dark:text-[#ffd080]"
+            className="mac-reveal flex items-start gap-2 rounded-lg border border-[#b25000]/22 dark:border-[#ff9f0a]/30 bg-[#b25000]/[0.06] dark:bg-[#ff9f0a]/[0.12] px-3.5 py-2.5 text-xs text-[#8f3f00] dark:text-[#ffd080]"
           >
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#b25000] dark:text-[#ff9f0a]" aria-hidden="true" />
             <span className="break-words">{clipboardNotice}</span>
@@ -265,7 +265,7 @@ export function BDInfoPage({
         {loading ? (
           <div
             role="status"
-            className="mac-reveal flex items-center gap-2.5 rounded-2xl border border-[#0071e3]/20 dark:border-[#0a84ff]/30 bg-[#0071e3]/[0.06] dark:bg-[#0a84ff]/[0.14] px-3.5 py-2.5 text-xs text-[#0055ad] dark:text-[#70c0ff]"
+            className="mac-reveal flex items-center gap-2.5 rounded-lg border border-[#0071e3]/20 dark:border-[#0a84ff]/30 bg-[#0071e3]/[0.06] dark:bg-[#0a84ff]/[0.14] px-3.5 py-2.5 text-xs text-[#0055ad] dark:text-[#70c0ff]"
           >
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#0071e3] dark:text-[#0a84ff]" aria-hidden="true" />
             <span>{text.bdinfo.resolvingHint}</span>
@@ -275,7 +275,7 @@ export function BDInfoPage({
         {error ? (
           <div
             role="alert"
-            className="mac-reveal flex items-start gap-2.5 rounded-2xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
+            className="mac-reveal flex items-start gap-2.5 rounded-lg border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
           >
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span className="break-words">{error}</span>
@@ -305,7 +305,7 @@ export function BDInfoPage({
           <span>{text.bdinfo.sampleTitle}</span>
         </summary>
         <div className="px-3 sm:px-4 pb-3 sm:pb-4">
-          <pre className="rounded-2xl bg-[#121622]/90 dark:bg-[#0a0d15]/85 text-[#e8edf6] border border-white/[0.1] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72">
+          <pre className="rounded-lg bg-[#121622]/90 dark:bg-[#0a0d15]/85 text-[#e8edf6] border border-white/[0.1] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72">
             {sampleBDInfo}
           </pre>
         </div>
