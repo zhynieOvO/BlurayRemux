@@ -122,7 +122,7 @@ export function ReviewPage({
 
       {draft && !currentJob && (outputPath || outputFilename) ? (
         <div className="mac-card p-3.5 sm:p-4 flex items-center gap-3.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#0071e3]/10 dark:bg-[#0a84ff]/18 text-[#0066cc] dark:text-[#5ac8fa]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0071e3]/10 dark:bg-[#0a84ff]/18 text-[#0066cc] dark:text-[#5ac8fa]">
             <FileVideo size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
@@ -188,7 +188,7 @@ export function ReviewPage({
       {overwriteConflictPath ? (
         <section
           role="alert"
-          className="mac-reveal rounded-lg border border-[#d70015]/25 dark:border-[#ff453a]/35 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="rounded-2xl border border-[#d70015]/25 dark:border-[#ff453a]/35 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="space-y-1 min-w-0">
             <strong className="block text-[13.5px] font-semibold text-[#9c000f] dark:text-[#ff8a80]">
@@ -277,7 +277,7 @@ export function ReviewPage({
       {submitError ? (
         <div
           role="alert"
-          className="mac-reveal flex items-start gap-2.5 rounded-lg border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
+          className="flex items-start gap-2.5 rounded-xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
         >
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="break-words">{submitError}</span>
@@ -285,7 +285,7 @@ export function ReviewPage({
       ) : null}
 
       {currentJob ? (
-        <section className="mac-card mac-reveal p-4 sm:p-5 space-y-4">
+        <section className="mac-card p-4 sm:p-5 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6e6e73] dark:text-[#98989d]">
@@ -299,9 +299,9 @@ export function ReviewPage({
           </div>
 
           {currentJob.outputPath ? (
-            <div className="rounded-lg bg-white/50 dark:bg-[#0e121b]/65 border border-white/65 dark:border-white/[0.1] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-xs">
-              <span className="font-medium text-[#666c7a] dark:text-[#96a0b4] shrink-0">{text.review.path}</span>
-              <span className="font-mono text-[#14171f] dark:text-[#f5f7fc] break-all">{currentJob.outputPath}</span>
+            <div className="rounded-xl bg-[#f2f2f7] dark:bg-[#161618] border border-black/[0.06] dark:border-white/[0.07] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-xs">
+              <span className="font-medium text-[#6e6e73] dark:text-[#98989d] shrink-0">{text.review.path}</span>
+              <span className="font-mono text-[#1d1d1f] dark:text-[#f5f5f7] break-all">{currentJob.outputPath}</span>
             </div>
           ) : null}
 
@@ -322,7 +322,7 @@ export function ReviewPage({
             >
               <div
                 className={cn(
-                  'h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  'h-full rounded-full transition-[width] duration-300',
                   currentJob.status === 'succeeded' && 'bg-[#1a7f37] dark:bg-[#30d158]',
                   currentJob.status === 'failed' && 'bg-[#d70015] dark:bg-[#ff453a]',
                   currentJob.status === 'running' && 'bg-[#0071e3] dark:bg-[#0a84ff] mac-progress-bar__sheen'
@@ -339,17 +339,17 @@ export function ReviewPage({
           {currentJob.commandPreview ? (
             <div className="space-y-1.5">
               <h3 className="text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.commandPreview}</h3>
-              <pre className="rounded-lg bg-[#121622]/90 dark:bg-[#0a0d15]/85 text-[#dbe3f2] border border-white/[0.1] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-40">
+              <pre className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#d1d1d6] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-40">
                 {currentJob.commandPreview}
               </pre>
             </div>
           ) : null}
 
           <div className="space-y-1.5">
-            <h3 className="text-xs font-medium text-[#666c7a] dark:text-[#96a0b4]">{text.review.logOutput}</h3>
+            <h3 className="text-xs font-medium text-[#6e6e73] dark:text-[#98989d]">{text.review.logOutput}</h3>
             <pre
               ref={logRef}
-              className="rounded-lg bg-[#121622]/90 dark:bg-[#0a0d15]/85 text-[#f2f5fa] border border-white/[0.1] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72 sm:max-h-96"
+              className="rounded-xl bg-[#1d1d1f] dark:bg-[#141416] text-[#f5f5f7] border border-white/[0.08] font-mono text-xs leading-relaxed p-3.5 overflow-auto max-h-72 sm:max-h-96"
             >
               {currentLog || text.review.waitingForLogOutput}
             </pre>

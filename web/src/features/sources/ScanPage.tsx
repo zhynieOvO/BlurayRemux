@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowRight,
   ArrowUp,
   Check,
@@ -20,7 +21,6 @@ import { Button } from '../../components/Button';
 import { WorkflowHeader } from '../../components/WorkflowHeader';
 import { getMessages, type Locale } from '../../i18n';
 import { cn } from '../../lib/cn';
-import { useSlidingIndicator } from '../../lib/useSlidingIndicator';
 
 type ScanPageProps = {
   locale?: Locale;
@@ -178,9 +178,6 @@ export function ScanPage({
   const [viewMode, setViewMode] = useState<SourceViewMode>(() => loadStoredViewMode());
   const [sortState, setSortState] = useState(() => loadStoredSort());
   const { sortBy, sortOrder } = sortState;
-  const filterGroupRef = useRef<HTMLDivElement | null>(null);
-  const sortGroupRef = useRef<HTMLDivElement | null>(null);
-  const viewGroupRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     saveStoredSort(sortBy, sortOrder);
@@ -200,23 +197,6 @@ export function ScanPage({
     [remuxedSet, sources]
   );
   const unremuxedCount = sources.length - remuxedCount;
-
-  const filterIndicator = useSlidingIndicator(filterGroupRef, '[aria-pressed="true"]', [
-    remuxFilter,
-    sources.length,
-    remuxedCount,
-    locale,
-  ]);
-  const sortIndicator = useSlidingIndicator(sortGroupRef, '[aria-pressed="true"]', [
-    sortBy,
-    sources.length,
-    locale,
-  ]);
-  const viewIndicator = useSlidingIndicator(viewGroupRef, '[aria-pressed="true"]', [
-    viewMode,
-    sources.length,
-    locale,
-  ]);
 
   const handleSelectSortKey = (nextKey: SortKey) => {
     setSortState((current) => {
@@ -344,7 +324,7 @@ export function ScanPage({
       {error ? (
         <div
           role="alert"
-          className="mac-reveal flex items-start gap-2.5 rounded-lg border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
+          className="flex items-start gap-2.5 rounded-xl border border-[#d70015]/20 dark:border-[#ff453a]/30 bg-[#d70015]/[0.06] dark:bg-[#ff453a]/[0.12] px-3.5 py-2.5 text-xs text-[#b80012] dark:text-[#ff6961]"
         >
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="break-words">{error}</span>
@@ -395,7 +375,7 @@ export function ScanPage({
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={text.scan.searchPlaceholder}
                 aria-label={text.scan.searchPlaceholder}
-                className="mac-input mac-input--pill h-9 pl-9 pr-8 text-base sm:text-[13px] appearance-none"
+                className="mac-input h-9 pl-9 pr-8 text-base sm:text-[13px] appearance-none"
               />
               {searchQuery ? (
                 <button
@@ -410,20 +390,10 @@ export function ScanPage({
             </div>
 
             <div
-              ref={filterGroupRef}
               className="mac-segmented shrink-0"
-              data-sliding={filterIndicator.visible ? 'true' : undefined}
               role="group"
               aria-label={text.scan.statusFilterAriaLabel}
             >
-              {filterIndicator.visible ? (
-                <span
-                  aria-hidden="true"
-                  className="mac-segmented__slider"
-                  data-animated={filterIndicator.animated ? 'true' : undefined}
-                  style={filterIndicator.style}
-                />
-              ) : null}
               {filterOptions.map((option) => {
                 const isActive = remuxFilter === option.key;
                 return (
@@ -445,21 +415,7 @@ export function ScanPage({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <div
-                ref={sortGroupRef}
-                className="mac-segmented"
-                data-sliding={sortIndicator.visible ? 'true' : undefined}
-                role="group"
-                aria-label={text.scan.sortAriaLabel}
-              >
-                {sortIndicator.visible ? (
-                  <span
-                    aria-hidden="true"
-                    className="mac-segmented__slider"
-                    data-animated={sortIndicator.animated ? 'true' : undefined}
-                    style={sortIndicator.style}
-                  />
-                ) : null}
+              <div className="mac-segmented" role="group" aria-label={text.scan.sortAriaLabel}>
                 {sortOptions.map((option) => {
                   const isActive = sortBy === option.key;
                   return (
@@ -481,31 +437,17 @@ export function ScanPage({
                 onClick={handleToggleSortOrder}
                 aria-label={`${text.scan.sortDirectionToggle}: ${activeOrderLabel}`}
                 title={`${text.scan.sortDirectionToggle} (${activeOrderLabel})`}
-                className="h-9 px-3 text-xs font-medium min-w-[5.25rem]"
+                className="h-9 px-2.5 text-xs font-medium min-w-[5.25rem]"
               >
-                <ArrowUp
-                  data-order={sortOrder}
-                  className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff] shrink-0 mac-sort-arrow"
-                  aria-hidden="true"
-                />
+                {sortOrder === 'asc' ? (
+                  <ArrowUp className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff] shrink-0" aria-hidden="true" />
+                ) : (
+                  <ArrowDown className="h-3.5 w-3.5 text-[#0071e3] dark:text-[#0a84ff] shrink-0" aria-hidden="true" />
+                )}
                 <span>{activeOrderLabel}</span>
               </Button>
 
-              <div
-                ref={viewGroupRef}
-                className="mac-segmented shrink-0"
-                data-sliding={viewIndicator.visible ? 'true' : undefined}
-                role="group"
-                aria-label={text.scan.viewAriaLabel}
-              >
-                {viewIndicator.visible ? (
-                  <span
-                    aria-hidden="true"
-                    className="mac-segmented__slider"
-                    data-animated={viewIndicator.animated ? 'true' : undefined}
-                    style={viewIndicator.style}
-                  />
-                ) : null}
+              <div className="mac-segmented shrink-0" role="group" aria-label={text.scan.viewAriaLabel}>
                 <button
                   type="button"
                   className="mac-segmented__btn px-2"
@@ -531,7 +473,7 @@ export function ScanPage({
           </div>
 
           {visibleSources.length === 0 ? (
-            <div className="mac-card mac-reveal px-6 py-10 text-center space-y-3">
+            <div className="mac-card px-6 py-10 text-center space-y-3">
               <p className="text-[13px] text-[#6e6e73] dark:text-[#98989d]">{text.scan.noSearchMatches}</p>
               {isFiltered ? (
                 <Button
@@ -548,9 +490,8 @@ export function ScanPage({
             </div>
           ) : viewMode === 'compact' ? (
             <div
-              key="compact"
               data-view="compact"
-              className="mac-card mac-view-enter overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07]"
+              className="mac-card overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.07]"
             >
               {visibleSources.map((source) => {
                 const isSelected = source.id === selectedSourceId;
@@ -560,7 +501,7 @@ export function ScanPage({
                     key={source.id}
                     data-selected={isSelected || undefined}
                     className={cn(
-                      'flex items-center gap-2.5 px-3.5 py-2.5 transition-[background-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                      'flex items-center gap-2.5 px-3.5 py-2.5 transition-colors',
                       isSelected
                         ? 'bg-[#0071e3]/[0.075] dark:bg-[#0a84ff]/[0.15] shadow-[inset_3px_0_0_#0071e3] dark:shadow-[inset_3px_0_0_#0a84ff]'
                         : 'hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
@@ -654,7 +595,7 @@ export function ScanPage({
               })}
             </div>
           ) : (
-            <div key="grid" data-view="grid" className="mac-view-enter grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div data-view="grid" className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {visibleSources.map((source) => {
                 const isSelected = source.id === selectedSourceId;
                 const isRemuxed = remuxedSet.has(source.id);
@@ -663,10 +604,10 @@ export function ScanPage({
                     key={source.id}
                     data-selected={isSelected || undefined}
                     className={cn(
-                      'mac-card mac-card--interactive overflow-hidden',
+                      'mac-card overflow-hidden transition-[border-color,box-shadow,background-color] duration-150',
                       isSelected
-                        ? 'border-[#0071e3] dark:border-[#0a84ff] bg-[#0071e3]/[0.07] dark:bg-[#0a84ff]/[0.15] ring-2 ring-[#0071e3]/22 dark:ring-[#0a84ff]/34'
-                        : 'hover:border-white dark:hover:border-white/25'
+                        ? 'border-[#0071e3] dark:border-[#0a84ff] bg-[#0071e3]/[0.035] dark:bg-[#0a84ff]/[0.1] ring-2 ring-[#0071e3]/18 dark:ring-[#0a84ff]/28'
+                        : 'hover:border-black/16 dark:hover:border-white/18'
                     )}
                   >
                     <label
@@ -752,7 +693,7 @@ export function ScanPage({
                     </label>
 
                     {isRemuxed && onDeleteSource ? (
-                      <div className="flex justify-end border-t border-black/[0.06] dark:border-white/[0.08] bg-white/35 dark:bg-white/[0.03] px-4 py-2">
+                      <div className="flex justify-end border-t border-black/[0.06] dark:border-white/[0.07] bg-black/[0.015] dark:bg-white/[0.02] px-4 py-2">
                         <Button
                           variant="danger"
                           size="sm"

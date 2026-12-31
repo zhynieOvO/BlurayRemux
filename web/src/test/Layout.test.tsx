@@ -253,43 +253,4 @@ describe('Layout', () => {
     reviewStep.click();
     expect(onSelectStep).toHaveBeenCalledTimes(1);
   });
-
-  it('applies directional transition metadata on step navigation without replaying on same-step updates', () => {
-    const context = {
-      source: 'Nightcrawler Disc',
-      playlist: '00800.MPLS',
-      output: 'Nightcrawler.mkv',
-      task: 'Ready',
-    };
-    const { container, rerender } = render(
-      <Layout currentStep="scan" locale="en" onToggleLocale={vi.fn()} context={context}>
-        <div>scan body</div>
-      </Layout>
-    );
-
-    const getStage = () => container.querySelector('.mac-stage');
-    expect(getStage()).toHaveAttribute('data-direction', 'initial');
-
-    rerender(
-      <Layout currentStep="bdinfo" locale="en" onToggleLocale={vi.fn()} context={context}>
-        <div>bdinfo body</div>
-      </Layout>
-    );
-    expect(getStage()).toHaveAttribute('data-direction', 'forward');
-
-    rerender(
-      <Layout currentStep="scan" locale="en" onToggleLocale={vi.fn()} context={context}>
-        <div>scan body</div>
-      </Layout>
-    );
-    expect(getStage()).toHaveAttribute('data-direction', 'backward');
-
-    // Re-rendering on the same step must preserve 'backward' instead of flipping to 'forward'
-    rerender(
-      <Layout currentStep="scan" locale="en" onToggleLocale={vi.fn()} context={{ ...context, task: 'Running' }}>
-        <div>scan body updated</div>
-      </Layout>
-    );
-    expect(getStage()).toHaveAttribute('data-direction', 'backward');
-  });
 });

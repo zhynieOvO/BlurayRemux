@@ -3,8 +3,8 @@ export type Theme = 'light' | 'dark';
 export const themeStorageKey = 'mkv-maker-theme';
 
 export const THEME_COLORS: Record<Theme, string> = {
-  light: '#eef2f8',
-  dark: '#0b0e14',
+  light: '#f5f5f7',
+  dark: '#1c1c1e',
 };
 
 /** Loads an explicitly saved theme preference from localStorage, if valid. */
